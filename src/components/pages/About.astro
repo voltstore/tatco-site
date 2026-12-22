@@ -1,0 +1,11 @@
+---
+import Base from '../../layouts/Base.astro'; import Icon from '../Icon.astro'; import Partners from '../Partners.astro';
+const { c } = Astro.props; const T = c.T, S = c.site; const cs = c.list(S.certs, 'title');
+---
+<Base c={c} title={T.pAbout} desc={c.t(S.about, 'p1')}>
+  <div class="ab"><div class="wrap"><h1>{c.t(S.brand, 'name')}</h1><p>{c.t(S.about, 'p1')}</p></div><img src={c.u('/uploads/photos/yard-row.webp')} alt="" decoding="async" /></div>
+  <section class="vm wrap"><div><h2>{T.vision}</h2><p>{c.t(S.about, 'vision')}</p></div><div><h2>{T.mission}</h2><p>{c.t(S.about, 'mission')}</p></div></section>
+  <section class="agency wrap"><img src={c.u(S.agency.logo)} alt="" loading="lazy" /><div><h2>{c.t(S.agency, 'title')}</h2><p>{c.t(S.agency, 'text')}</p></div></section>
+  <Partners c={c} why={false} />
+  <section class="ce wrap" id="certs"><h2>{T.certsH}</h2><p>{T.certsT}</p><ul>{cs.map((x) => <li><div><b>{c.t(x, 'title')}</b><span>{c.t(x, 'text')}</span></div>{c.has(x.file) ? <a class="btn line" href={c.u(x.file)} target="_blank"><Icon n="file" />{T.certGet}</a> : <a class="btn line" href={c.wa(`${T.certAsk}: ${c.t(x, 'title')}`)} target="_blank" rel="noopener">{T.certAsk}</a>}</li>)}</ul></section>
+</Base>

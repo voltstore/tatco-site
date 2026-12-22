@@ -1,0 +1,18 @@
+# للنشر من سطر الأوامر (اختياري): npx wrangler deploy --config admin/wrangler.toml
+name = "tatco-admin"
+main = "dist/worker.js"
+compatibility_date = "2025-06-01"
+
+[[kv_namespaces]]
+binding = "ADMIN_KV"
+id = "ضع_معرف_KV_هنا"
+
+[vars]
+REPO = "voltstore/tatco-site"
+BRANCH = "source"
+SITE_URL = "https://voltstore.github.io/tatco-site/"
+DEFAULT_PIN = "333"
+
+# الأسرار تُضاف بالأوامر التالية (لا تكتبها في هذا الملف):
+#   npx wrangler secret put GITHUB_TOKEN   --config admin/wrangler.toml
+#   npx wrangler secret put SESSION_SECRET --config admin/wrangler.toml

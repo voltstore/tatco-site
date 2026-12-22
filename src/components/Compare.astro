@@ -1,0 +1,4 @@
+---
+const { c, a, b } = Astro.props; const T = c.T;
+---
+<figure class="ba" style="--x:50%"><img src={b} alt={T.stageA} loading="lazy" /><img class="top" src={a} alt={T.stageB} loading="lazy" /><span class="l1">{T.stageB}</span><span class="l2">{T.stageA}</span><i></i><input type="range" min="0" max="100" value="50" aria-label={T.ba} /></figure>

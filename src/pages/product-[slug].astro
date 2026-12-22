@@ -1,0 +1,6 @@
+---
+import { ctx, slugs } from '../i18n.js'; import P from '../components/pages/Product.astro';
+export const getStaticPaths = () => slugs().map((slug) => ({ params: { slug } }));
+const { slug } = Astro.params;
+---
+<P c={ctx('ar', 'product-' + slug)} slug={slug} />

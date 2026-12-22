@@ -1,0 +1,17 @@
+---
+import Base from '../../layouts/Base.astro'; import Icon from '../Icon.astro'; import ProductCard from '../ProductCard.astro';
+const { c } = Astro.props; const T = c.T; const th = [...new Set(c.products.flatMap((p) => p.thick))].sort((a, b) => a - b);
+---
+<Base c={c} title={T.pProducts} desc={T.pProductsT}>
+  <div class="ph wrap"><h1>{T.pProducts}</h1><p>{T.pProductsT}</p>{c.has(c.C.catalog) && <a class="lk" href={c.u(c.C.catalog)} download><Icon n="file" />{T.catalog}</a>}</div>
+  <section class="cat" data-catalog>
+    <div class="flt"><div class="wrap">
+      <label class="fs"><Icon n="search" /><input type="search" placeholder={T.searchPh} aria-label={T.search} /></label>
+      <div class="chips" role="group" aria-label={T.category}><button data-type="" aria-pressed="true">{T.all}</button>{c.cats.map((k) => <button data-type={k.key} aria-pressed="false">{k.name}</button>)}</div>
+      <label class="fth"><span>{T.thickness}</span><select><option value="">{T.thicknessAll}</option>{th.map((x) => <option value={x}>{x} {T.cm}</option>)}</select><Icon n="down" s={16} /></label>
+    </div></div>
+    <div class="wrap"><p class="cnt"><b data-n>{c.products.length}</b> {T.count}<button class="txt" data-clear hidden>{T.clear}</button></p><div class="grid">{c.products.map((p) => <ProductCard c={c} p={p} />)}</div><p class="none" hidden>{T.noResults}</p></div>
+  </section>
+  <div class="cmpbar" hidden><div class="wrap"><ul></ul><button class="btn ink" data-open="cmp">{T.cmpOpen}</button></div></div>
+  <dialog id="cmp" class="dl cmpd"><div class="dl-h"><h2>{T.cmpH}</h2><button class="ic" data-close aria-label={T.close}><Icon n="x" /></button></div><div class="cmpt"></div></dialog>
+</Base>

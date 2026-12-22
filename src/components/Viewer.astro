@@ -1,0 +1,11 @@
+---
+import Icon from './Icon.astro';
+const { c, p } = Astro.props; const T = c.T; const mode = p.model === 'hourdi' ? 'slab' : p.model === 'curb' ? 'line' : 'laid';
+const mm = { 'red-100': [100, 400, 200], 'red-150': [150, 400, 200], hourdi: [400, 200, 200], volcanic: [400, 200, 200], cement: [400, 200, 200], 'cement-ins': [400, 200, 200], white: [600, 200, 200], curb: [150, 1000, 300] }[p.model] || [200, 400, 200];
+---
+<div class="viewer" data-model={p.model} style={`background-image:url(${p.img})`}>
+  <canvas tabindex="0" role="img" aria-label={`${p.name}. ${T.dragHint}`}></canvas>
+  <svg class="vdims" aria-hidden="true"><path /></svg>{mm.map((x) => <span class="vd" dir="ltr">{x}</span>)}
+  <div class="vset" role="group">{[['one', T.set.one], ['laid', T.set[mode]], ['pallet', T.set.pallet]].filter(([k]) => !(k === 'pallet' && ['white', 'curb'].includes(p.model))).map(([k, l], i) => <button data-set={k} aria-pressed={i === 0 ? 'true' : 'false'}>{l}</button>)}</div>
+  <p class="vhint"><Icon n="turn" s={18} />{T.dragHint}</p>
+</div>

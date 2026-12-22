@@ -1,0 +1,56 @@
+---
+import '@fontsource/alexandria/arabic-500.css'; import '@fontsource/alexandria/arabic-700.css'; import '@fontsource/alexandria/latin-500.css'; import '@fontsource/alexandria/latin-700.css';
+import '@fontsource/almarai/arabic-400.css'; import '@fontsource/almarai/arabic-700.css'; import '@fontsource/almarai/latin-400.css'; import '@fontsource/almarai/latin-700.css';
+import '../styles/global.css';
+import Icon from '../components/Icon.astro'; import Logo from '../components/Logo.astro';
+const { c, title, desc, active = c.page, bare = false } = Astro.props; const T = c.T, S = c.site;
+const full = title ? `${title} | ${c.t(S.brand, 'short')}` : `${c.t(S.brand, 'short')} | ${c.t(S.brand, 'name')}`;
+const nav = ['products', 'projects', 'services', 'calculator', 'tips', 'about', 'contact'];
+const data = { root: c.root, lang: c.lang, num: c.num, email: c.C.email, products: Object.fromEntries(c.products.map((p) => [p.slug, { n: p.name, s: p.size, i: p.img, u: p.url, t: p.thick, st: T.stock[p.stock], c: p.catName, use: p.use, specs: p.specs, w: p.weight, pl: p.pallet }])), T: { ...T, nav: undefined } };
+const d = desc || c.t(S.hero, 'text');
+---
+<!doctype html>
+<html lang={c.lang} dir={c.isAr ? 'rtl' : 'ltr'}>
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>{full}</title><meta name="description" content={d} />
+  {S.demo && <meta name="robots" content="noindex" />}
+  <meta property="og:title" content={full} /><meta property="og:description" content={d} /><meta property="og:type" content="website" /><meta property="og:image" content={new URL('uploads/brand/share.jpg', Astro.site.href.replace(/\/?$/, '/')).href} />
+  <meta name="theme-color" content="#ffffff" /><link rel="icon" href={`${c.root}favicon.png`} />
+  <link rel="alternate" hreflang={c.isAr ? 'en' : 'ar'} href={c.otherHref} />
+  <slot name="head" />
+</head>
+<body class={`p-${active} ${bare ? 'bare' : ''}`}>
+  {!bare && <a class="skip" href="#main">{T.skip}</a>}
+  {!bare && <header class="hd">
+    <Logo c={c} />
+    <nav aria-label={T.menu}>{nav.map((k) => <a href={c.href(k)} aria-current={active === k ? 'page' : undefined}>{T.nav[k]}</a>)}</nav>
+    <div class="hd-a">
+      <button class="ic" data-open="search" aria-label={T.search}><Icon n="search" /></button>
+      <a class="lang" href={c.otherHref} lang={c.isAr ? 'en' : 'ar'}>{T.other}</a>
+      <button class="bk" data-open="basket"><Icon n="list" /><span>{T.quote}</span><b data-count hidden>0</b></button>
+      <button class="ic mb" data-open="menu" aria-label={T.menu}><Icon n="menu" s={26} /></button>
+    </div>
+  </header>}
+  <main id="main"><slot /></main>
+  {!bare && <footer class="ft">
+    <div class="ft-cta"><div><h2>{T.ctaH}</h2><p>{T.ctaT}</p></div><div class="ft-b"><a class="btn brand" href={c.href('contact')}>{T.quote}</a><a class="btn wl" href={c.wa()} target="_blank" rel="noopener"><Icon n="wa" />{T.whatsapp}</a></div></div>
+    <div class="ft-g">
+      <div class="ft-l"><Logo c={c} light /><p>{c.t(S.brand, 'name')}</p></div>
+      <div><h3>{T.footProducts}</h3><ul>{c.cats.map((k) => <li><a href={`${c.href('products')}?type=${k.key}`}>{k.name}</a></li>)}</ul></div>
+      <div><h3>{T.footSite}</h3><ul>{['projects', 'services', 'gallery', 'calculator', 'tips', 'about'].map((k) => <li><a href={c.href(k)}>{T.nav[k]}</a></li>)}<li><a href={c.href('about#partners')}>{T.partnersH}</a></li>{c.has(c.C.catalog) && <li><a href={c.u(c.C.catalog)} download>{T.catalog}</a></li>}</ul></div>
+      <div><h3>{T.nav.contact}</h3><ul class="ft-c"><li><a href={c.tel} dir="ltr">{c.C.phone}</a></li><li><a href={`mailto:${c.C.email}`} dir="ltr">{c.C.email}</a></li><li>{c.t(c.C, 'address')}</li></ul>
+        {c.socials.length > 0 && <p class="soc">{c.socials.map(([k, v]) => <a href={v} target="_blank" rel="noopener" aria-label={k}><Icon n={k === 'x' ? 'tw' : k} /></a>)}</p>}</div>
+    </div>
+    <p class="ft-e"><span>© {new Date().getFullYear()} {c.t(S.brand, 'name')}. {T.rights}.</span><i class="livery" aria-hidden="true"></i></p>
+  </footer>}
+  {!bare && <a class="fab" href={c.wa()} target="_blank" rel="noopener" aria-label={T.whatsapp}><Icon n="wa" s={28} /></a>}
+  {!bare && <div class="bar"><a href={c.wa()} target="_blank" rel="noopener"><Icon n="wa" />{T.whatsapp}</a><a href={c.tel}><Icon n="call" />{T.call}</a><button data-open="basket"><Icon n="list" />{T.quote}<b data-count hidden>0</b></button></div>}
+
+  {!bare && <dialog id="menu" class="dl menu"><div class="dl-h"><Logo c={c} /><button class="ic" data-close aria-label={T.close}><Icon n="x" /></button></div><nav>{['index', ...nav.slice(0, 5), 'gallery', 'about', 'contact'].map((k) => <a href={c.href(k)}>{T.nav[k]}</a>)}</nav><p><a href={c.otherHref}>{T.other}</a><a href={c.tel} dir="ltr">{c.C.phone}</a></p></dialog>}
+  {!bare && <dialog id="search" class="dl search"><form method="dialog" onsubmit="return false"><Icon n="search" s={28} /><input type="search" placeholder={T.searchPh} aria-label={T.search} /><button class="ic" type="button" data-close aria-label={T.close}><Icon n="x" /></button></form><div class="sr"></div></dialog>}
+  {!bare && <dialog id="basket" class="dl basket"><div class="dl-h"><h2>{T.basket}</h2><button class="ic" data-close aria-label={T.close}><Icon n="x" /></button></div><p class="em">{T.basketEmpty}</p><ul class="bl"></ul><div class="bf"><a class="btn line" href={c.href('products')}>{T.browse}</a><button class="btn brand" data-send><Icon n="wa" />{T.send}</button></div></dialog>}
+  <script is:inline type="application/json" id="data" set:html={JSON.stringify(data).replace(/</g, '\\u003c')} />
+  <script>import '../scripts/main.js';</script>
+</body>
+</html>

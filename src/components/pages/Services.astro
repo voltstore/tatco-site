@@ -1,0 +1,9 @@
+---
+import Base from '../../layouts/Base.astro';
+const { c } = Astro.props; const T = c.T, S = c.site; const sv = c.list(S.services, 'title'), fl = c.list(S.fleet, 'title').filter((f) => c.has(f.img));
+---
+<Base c={c} title={T.pServices} desc={T.pServicesT}>
+  <div class="ph wrap"><h1>{T.pServices}</h1><p>{T.pServicesT}</p></div>
+  <div class="sv wrap">{sv.map((s) => <article><img src={c.u(s.img)} alt={c.t(s, 'title')} loading="lazy" decoding="async" /><h2>{c.t(s, 'title')}</h2><p>{c.t(s, 'text')}</p></article>)}</div>
+  <section class="fl2 wrap"><h2>{T.fleetH}</h2><ul>{fl.map((f) => <li><img src={c.u(f.img)} alt={c.t(f, 'title')} loading="lazy" decoding="async" /><b>{c.t(f, 'title')}</b><span>{c.t(f, 'text')}</span></li>)}</ul></section>
+</Base>

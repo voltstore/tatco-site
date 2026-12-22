@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="theme-color" content="#2f3437" />
+<title>لوحة التحكم — تاتكو</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root { --ink:#2f3437; --ink2:#161616; --paper:#f2f2f0; --card:#fff; --line:rgba(10,10,10,.1); --muted:#6b6b68; --ok:#0a0a0a; --err:#b3261e; --r:16px; --ease:cubic-bezier(.2,.7,.1,1); }
+  * { box-sizing:border-box; margin:0; padding:0; min-width:0; }
+  html,body { height:100%; }
+  body { font-family:'Almarai',system-ui,sans-serif; background:var(--paper); color:var(--ink); font-size:15px; line-height:1.7; -webkit-font-smoothing:antialiased; }
+  button,input,select,textarea { font:inherit; color:inherit; }
+  button { cursor:pointer; background:none; border:0; }
+  [hidden] { display:none !important; }
+  .ltr { direction:ltr; text-align:left; }
+
+  /* ---------- login ---------- */
+  #login { min-height:100%; display:grid; place-items:center; background:var(--ink); color:#fff; padding:24px; position:relative; overflow:hidden; }
+  #login::before { content:''; position:absolute; inset:0; background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px); background-size:44px 44px; mask-image:radial-gradient(circle at 50% 45%,#000,transparent 70%); }
+  .lcard { position:relative; width:100%; max-width:400px; text-align:center; }
+  .mark { display:inline-grid; place-items:center; width:64px; height:78px; border:2px solid #fff; font-weight:800; font-size:26px; letter-spacing:.02em; direction:ltr; margin-bottom:26px; }
+  .lcard h1 { font-size:26px; font-weight:800; }
+  .lcard p.sub { color:#a3a3a0; margin:6px 0 30px; font-weight:300; }
+  .pins { display:flex; justify-content:center; gap:10px; direction:ltr; margin-bottom:18px; }
+  .pins input { width:52px; height:62px; border-radius:14px; border:1.5px solid rgba(255,255,255,.25); background:rgba(255,255,255,.04); text-align:center; font-size:26px; font-weight:800; color:#fff; outline:none; transition:border-color .2s, background .2s, transform .2s; -webkit-text-security:disc; }
+  .pins input:focus { border-color:#fff; background:rgba(255,255,255,.08); }
+  .pins.shake { animation:shake .45s; }
+  @keyframes shake { 20%,60% { transform:translateX(-8px); } 40%,80% { transform:translateX(8px); } }
+  .lfield { display:block; text-align:start; margin-bottom:12px; }
+  .lfield span { display:block; font-size:13px; color:#a3a3a0; margin-bottom:6px; }
+  .lfield input { width:100%; height:50px; border-radius:12px; border:1.5px solid rgba(255,255,255,.25); background:rgba(255,255,255,.04); padding:0 14px; color:#fff; outline:none; }
+  .lfield input:focus { border-color:#fff; }
+  .lbtn { width:100%; height:52px; border-radius:999px; background:#fff; color:var(--ink); font-weight:800; margin-top:8px; transition:transform .2s; }
+  .lbtn:active { transform:scale(.98); }
+  .lmsg { min-height:24px; font-size:14px; color:#ff8a80; margin-top:12px; }
+
+  /* ---------- app shell ---------- */
+  #app { min-height:100%; display:grid; grid-template-columns:280px 1fr; grid-template-rows:auto 1fr; }
+  .top { grid-column:1 / -1; position:sticky; top:0; z-index:20; display:flex; align-items:center; gap:14px; padding:12px 22px; background:var(--ink); color:#fff; }
+  .top .mark { width:30px; height:36px; font-size:12px; border-width:1.5px; margin:0; }
+  .top b { font-weight:800; }
+  .top .sp { flex:1; }
+  .tbtn { display:inline-flex; align-items:center; gap:8px; height:38px; padding:0 16px; border-radius:999px; border:1px solid rgba(255,255,255,.3); font-size:14px; color:#fff; text-decoration:none; transition:background .2s,color .2s; white-space:nowrap; }
+  .tbtn:hover { background:#fff; color:var(--ink); }
+  .menu-btn { display:none; }
+  .pill { font-size:12.5px; padding:5px 12px; border-radius:999px; background:rgba(255,255,255,.1); color:#ddd; white-space:nowrap; }
+  .pill.run::before { content:''; display:inline-block; width:7px; height:7px; border-radius:50%; background:#fff; margin-inline-end:7px; animation:blink 1s infinite; }
+  @keyframes blink { 50% { opacity:.2; } }
+
+  .side { position:sticky; top:62px; height:calc(100vh - 62px); overflow:auto; padding:18px 14px 120px; border-inline-end:1px solid var(--line); background:#fff; }
+  .side h6 { font-size:12px; color:var(--muted); font-weight:700; padding:6px 12px; }
+  .nav a { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:12px; text-decoration:none; color:inherit; font-weight:700; font-size:14.5px; transition:background .2s; }
+  .nav a i { font-style:normal; font-size:11px; color:var(--muted); width:20px; direction:ltr; }
+  .nav a:hover { background:var(--paper); }
+  .nav a.on { background:var(--ink); color:#fff; }
+  .nav a.on i { color:#aaa; }
+  .nav hr { border:0; border-top:1px solid var(--line); margin:10px 6px; }
+
+  main { padding:30px clamp(16px,3vw,44px) 140px; max-width:1100px; width:100%; }
+  .phead { margin-bottom:22px; }
+  .phead h2 { font-size:clamp(24px,3vw,34px); font-weight:800; line-height:1.3; }
+  .phead p { color:var(--muted); margin-top:6px; font-weight:300; max-width:70ch; }
+
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:14px 18px; }
+  .f { display:flex; flex-direction:column; gap:6px; }
+  .f.wide, .f.img, .f.imgs, .card, .note { grid-column:1 / -1; }
+  .f > label { font-size:13.5px; font-weight:700; display:flex; justify-content:space-between; gap:8px; }
+  .f > label small { font-weight:400; color:var(--muted); direction:ltr; }
+  .f > label small.over { color:var(--err); }
+  .f .desc { font-size:12.5px; color:var(--muted); margin-top:-2px; }
+  .f input[type=text], .f textarea, .f select, .sform input, .sform select { width:100%; border:1px solid var(--line); background:#fff; border-radius:12px; padding:11px 14px; outline:none; transition:border-color .2s, box-shadow .2s; }
+  .f textarea { min-height:92px; resize:vertical; line-height:1.8; }
+  .f input:focus, .f textarea:focus, .f select:focus, .sform input:focus, .sform select:focus { border-color:var(--ink); box-shadow:0 0 0 3px rgba(10,10,10,.08); }
+
+  .card { background:var(--card); border:1px solid var(--line); border-radius:var(--r); overflow:hidden; }
+  .card > summary { list-style:none; display:flex; align-items:center; gap:14px; padding:14px 18px; cursor:pointer; user-select:none; }
+  .card > summary::-webkit-details-marker { display:none; }
+  .card > summary .th { width:48px; height:48px; border-radius:10px; background:var(--paper) center/cover no-repeat; flex:none; border:1px solid var(--line); }
+  .card > summary .tx { flex:1; display:flex; flex-direction:column; }
+  .card > summary .tx b { font-weight:800; }
+  .card > summary .tx span { font-size:13px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .card > summary .tx span.empty { font-style:italic; }
+  .card > summary .chev { width:30px; height:30px; border-radius:50%; border:1px solid var(--line); display:grid; place-items:center; transition:transform .3s var(--ease); flex:none; }
+  .card[open] > summary .chev { transform:rotate(180deg); }
+  .card > .body { padding:4px 18px 20px; border-top:1px solid var(--line); }
+  .card > .body > .grid { padding-top:16px; }
+
+  /* images */
+  .imgbox { display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  .imgbox .pv.dark { background-color:var(--ink); color:#888; }
+  .imgbox .pv { width:150px; aspect-ratio:4/3; border-radius:12px; background:var(--paper) center/contain no-repeat; border:1px solid var(--line); flex:none; display:grid; place-items:center; color:var(--muted); font-size:12px; }
+  .ibtns { display:flex; gap:8px; flex-wrap:wrap; }
+  .b { display:inline-flex; align-items:center; justify-content:center; gap:8px; height:40px; padding:0 16px; border-radius:999px; border:1px solid var(--ink); font-weight:700; font-size:14px; background:#fff; transition:background .2s,color .2s; }
+  .b:hover { background:var(--ink); color:#fff; }
+  .b.dark { background:var(--ink); color:#fff; }
+  .b.dark:hover { background:#333; }
+  .b.danger { border-color:var(--err); color:var(--err); }
+  .b.danger:hover { background:var(--err); color:#fff; }
+  .b:disabled { opacity:.5; pointer-events:none; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:10px; }
+  .tile { position:relative; aspect-ratio:1; border-radius:12px; background:var(--paper) center/cover no-repeat; border:1px solid var(--line); overflow:hidden; cursor:grab; }
+  .tile.drag { opacity:.4; }
+  .tile.over { outline:2px dashed var(--ink); outline-offset:2px; }
+  .tile .n { position:absolute; top:6px; inset-inline-start:6px; font-size:11px; background:rgba(10,10,10,.75); color:#fff; border-radius:999px; padding:1px 8px; direction:ltr; }
+  .tile .acts { position:absolute; inset-inline:6px; bottom:6px; display:flex; gap:6px; justify-content:space-between; }
+  .tile .acts button { width:30px; height:30px; border-radius:50%; background:rgba(255,255,255,.95); display:grid; place-items:center; font-size:14px; box-shadow:0 2px 8px rgba(0,0,0,.2); }
+  .tile .acts button.x { background:var(--err); color:#fff; }
+  .tile.up::after { content:''; position:absolute; inset:0; background:rgba(255,255,255,.6) ; }
+  .tile.up::before { content:'جارٍ الرفع…'; position:absolute; z-index:1; inset:0; display:grid; place-items:center; font-size:12px; font-weight:700; }
+  .addtile { aspect-ratio:1; border-radius:12px; border:1.5px dashed rgba(10,10,10,.3); display:grid; place-items:center; text-align:center; color:var(--muted); font-weight:700; font-size:13px; background:#fff; transition:border-color .2s,color .2s; }
+  .addtile:hover { border-color:var(--ink); color:var(--ink); }
+  .addtile b { display:block; font-size:28px; line-height:1; font-weight:300; }
+  .hint { font-size:12.5px; color:var(--muted); }
+
+  /* save bar */
+  .savebar { position:fixed; z-index:30; bottom:18px; inset-inline:18px; margin-inline:auto; max-width:760px; display:flex; align-items:center; gap:14px; padding:10px 10px 10px 22px; border-radius:999px; background:var(--ink); color:#fff; box-shadow:0 20px 50px rgba(0,0,0,.3); transform:translateY(140%); transition:transform .5s var(--ease); }
+  [dir=rtl] .savebar { padding:10px 22px 10px 10px; }
+  .savebar.show { transform:none; }
+  .savebar span { flex:1; font-size:14px; }
+  .savebar .b { border-color:#fff; }
+  .savebar .b.light { background:#fff; color:var(--ink); }
+  .savebar .b.ghost { background:transparent; color:#fff; border-color:rgba(255,255,255,.35); }
+
+  .toast { position:fixed; z-index:40; top:76px; left:50%; transform:translate(-50%,-20px); opacity:0; pointer-events:none; background:#fff; color:var(--ink); border:1px solid var(--line); box-shadow:0 14px 40px rgba(0,0,0,.15); border-radius:14px; padding:12px 18px; font-weight:700; max-width:min(92vw,520px); transition:opacity .3s, transform .3s var(--ease); }
+  .toast.show { opacity:1; transform:translate(-50%,0); }
+  .toast.err { border-color:var(--err); color:var(--err); }
+
+  .note { background:#fff; border:1px solid var(--line); border-radius:var(--r); padding:16px 18px; font-size:14px; color:var(--muted); }
+  .note b { color:var(--ink); }
+
+  /* settings */
+  .sform { background:#fff; border:1px solid var(--line); border-radius:var(--r); padding:22px; display:grid; gap:16px; max-width:640px; }
+  .sform h3 { font-size:17px; font-weight:800; }
+  .seg { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .seg label { position:relative; border:1px solid var(--line); border-radius:14px; padding:14px; cursor:pointer; transition:border-color .2s, background .2s; }
+  .seg label b { display:block; font-weight:800; }
+  .seg label span { font-size:12.5px; color:var(--muted); }
+  .seg input { position:absolute; opacity:0; }
+  .seg label:has(input:checked) { border-color:var(--ink); background:var(--ink); color:#fff; }
+  .seg label:has(input:checked) span { color:#bbb; }
+  .sform .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .sform .fl { display:flex; flex-direction:column; gap:6px; }
+  .sform .fl > span { font-size:13.5px; font-weight:700; }
+  .sform hr { border:0; border-top:1px solid var(--line); }
+  .smsg { font-size:14px; min-height:22px; }
+  .smsg.err { color:var(--err); }
+
+  .loading { display:grid; place-items:center; min-height:50vh; color:var(--muted); }
+
+  @media (max-width:520px) { .top .mark { display:none; } .tbtn { padding:0 11px; font-size:13px; height:34px; } .pill { font-size:11px; padding:4px 9px; } }
+  @media (max-width:900px) {
+    #app { grid-template-columns:1fr; }
+    .menu-btn { display:inline-flex; }
+    .side { position:fixed; z-index:25; top:62px; inset-inline-start:0; width:min(84vw,320px); height:calc(100dvh - 62px); transform:translateX(105%); transition:transform .4s var(--ease); box-shadow:0 0 60px rgba(0,0,0,.25); }
+    [dir=rtl] .side { transform:translateX(105%); }
+    .side.open { transform:none; }
+    .scrim { position:fixed; inset:62px 0 0; z-index:24; background:rgba(0,0,0,.35); }
+    .grid { grid-template-columns:1fr; }
+    .top { padding:10px 14px; gap:8px; }
+    .top .hide-sm { display:none; }
+    .sform .row, .seg { grid-template-columns:1fr; }
+    .savebar { bottom:12px; inset-inline:12px; }
+    .savebar span { font-size:13px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= login ================= -->
+<section id="login" hidden>
+  <form class="lcard" id="lform" autocomplete="off">
+    <div class="mark">T</div>
+    <h1>لوحة التحكم</h1>
+    <p class="sub" id="lsub">أدخل الرمز السري للدخول</p>
+    <div id="pinWrap" class="pins"></div>
+    <div id="emailWrap" hidden>
+      <label class="lfield"><span>البريد الإلكتروني</span><input id="lemail" type="email" class="ltr" autocomplete="username" /></label>
+      <label class="lfield"><span>كلمة المرور</span><input id="lpass" type="password" class="ltr" autocomplete="current-password" /></label>
+    </div>
+    <button class="lbtn" type="submit">دخول</button>
+    <div class="lmsg" id="lmsg" role="alert"></div>
+  </form>
+</section>
+
+<!-- ================= app ================= -->
+<div id="app" hidden>
+  <header class="top">
+    <button class="tbtn menu-btn" id="menuBtn" type="button" aria-label="القائمة">☰</button>
+    <div class="mark">T</div>
+    <b class="hide-sm">لوحة التحكم</b>
+    <span class="pill" id="deploy" hidden></span>
+    <span class="sp"></span>
+    <a class="tbtn" id="siteLink" href="#" target="_blank" rel="noopener">الموقع ↗</a>
+    <button class="tbtn" id="logout" type="button">خروج</button>
+  </header>
+  <aside class="side" id="side">
+    <h6>أقسام الموقع</h6>
+    <nav class="nav" id="nav"></nav>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
+  <main id="main"><div class="loading">جارٍ التحميل…</div></main>
+</div>
+
+<div class="savebar" id="savebar">
+  <span id="saveText">لديك تغييرات غير محفوظة</span>
+  <button class="b ghost" id="undoBtn" type="button">تراجع</button>
+  <button class="b light" id="saveBtn" type="button">حفظ ونشر</button>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<input type="file" id="filePick" accept="image/*" hidden />
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const el = (tag, attrs = {}, ...kids) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v == null || v === false) continue;
+      if (k === 'class') n.className = v;
+      else if (k === 'text') n.textContent = v;
+      else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+      else n.setAttribute(k, v === true ? '' : v);
+    }
+    for (const k of kids.flat()) if (k != null) n.append(k.nodeType ? k : document.createTextNode(k));
+    return n;
+  };
+
+  /* ---------- state ---------- */
+  let token = '';
+  try { const s = JSON.parse(localStorage.getItem('iqa') || 'null'); if (s && s.exp > Date.now()) token = s.t; } catch {}
+  let info = { method: 'pin', pinLength: 3, site: '' };
+  let schema = [], data = null, saved = '', sha = '', current = '';
+  const removed = new Set();
+  const PROTECTED = /^\/uploads\/(logo-|mark-)/;
+  const LTR_NAMES = /(^|_)en$|^(phone|whatsapp|email|map_link|map_query|instagram|snapchat|tiktok|x|reviews_link|video|value|price|main_whatsapp|instagram_gp|threads|icon|dept|branch|gender)$/;
+
+  const toastEl = $('#toast'); let toastT;
+  function toast(msg, err = false, ms = 3200) {
+    toastEl.textContent = msg; toastEl.classList.toggle('err', err); toastEl.classList.add('show');
+    clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), ms);
+  }
+
+  async function call(path, opts = {}) {
+    const r = await fetch(path, { ...opts, headers: { ...(opts.body ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: 'Bearer ' + token } : {}), ...(opts.headers || {}) } });
+    let body = null;
+    try { body = await r.clone().json(); } catch {}
+    if (r.status === 401 && body?.error === 'auth') { signOut(true); throw new Error('auth'); }
+    return { ok: r.ok, status: r.status, body, raw: r };
+  }
+  function setToken(t) { token = t; localStorage.setItem('iqa', JSON.stringify({ t, exp: Date.now() + 11.5 * 3600e3 })); }
+  function signOut(expired) {
+    token = ''; localStorage.removeItem('iqa');
+    if (expired) toast('انتهت الجلسة، يرجى الدخول مرة أخرى', true);
+    showLogin();
+  }
+
+  /* ================= login ================= */
+  async function showLogin() {
+    $('#app').hidden = true; $('#savebar').classList.remove('show'); $('#login').hidden = false;
+    try { const r = await call('/api/auth-info'); if (r.ok) info = r.body; } catch {}
+    const isPin = info.method === 'pin';
+    $('#lsub').textContent = isPin ? `أدخل الرمز السري (${info.pinLength} أرقام)` : 'أدخل البريد الإلكتروني وكلمة المرور';
+    $('#emailWrap').hidden = isPin; $('#pinWrap').hidden = !isPin;
+    const wrap = $('#pinWrap'); wrap.replaceChildren();
+    if (isPin) {
+      for (let i = 0; i < info.pinLength; i++) {
+        const inp = el('input', { inputmode: 'numeric', maxlength: 1, autocomplete: 'off', 'aria-label': `الرقم ${i + 1}` });
+        inp.addEventListener('input', () => {
+          inp.value = inp.value.replace(/\D/g, '').slice(-1);
+          if (inp.value && inp.nextElementSibling) inp.nextElementSibling.focus();
+          if ([...wrap.children].every((x) => x.value)) $('#lform').requestSubmit();
+        });
+        inp.addEventListener('keydown', (e) => { if (e.key === 'Backspace' && !inp.value && inp.previousElementSibling) inp.previousElementSibling.focus(); });
+        inp.addEventListener('paste', (e) => {
+          const d = (e.clipboardData.getData('text') || '').replace(/\D/g, '');
+          if (!d) return; e.preventDefault();
+          [...wrap.children].forEach((x, k) => { x.value = d[k] || ''; });
+          if (d.length >= info.pinLength) $('#lform').requestSubmit();
+        });
+        wrap.append(inp);
+      }
+      setTimeout(() => wrap.firstChild?.focus(), 50);
+    } else setTimeout(() => $('#lemail').focus(), 50);
+  }
+  let busyLogin = false;
+  $('#lform').addEventListener('submit', async (e) => {
+    e.preventDefault(); if (busyLogin) return;
+    const msg = $('#lmsg'); msg.textContent = '';
+    const body = info.method === 'pin'
+      ? { pin: [...$('#pinWrap').children].map((x) => x.value).join('') }
+      : { email: $('#lemail').value, password: $('#lpass').value };
+    if (info.method === 'pin' && body.pin.length !== info.pinLength) return;
+    busyLogin = true;
+    try {
+      const r = await call('/api/login', { method: 'POST', body: JSON.stringify(body) });
+      if (r.ok) { setToken(r.body.token); $('#login').hidden = true; startApp(); return; }
+      if (r.status === 429) msg.textContent = `تم إيقاف الدخول مؤقتاً بسبب محاولات خاطئة. حاول بعد ${r.body.wait} دقيقة.`;
+      else msg.textContent = r.body?.left > 0 ? `بيانات الدخول غير صحيحة. المحاولات المتبقية: ${r.body.left}` : 'بيانات الدخول غير صحيحة.';
+      if (info.method === 'pin') { const w = $('#pinWrap'); w.classList.add('shake'); setTimeout(() => w.classList.remove('shake'), 500); [...w.children].forEach((x) => (x.value = '')); w.firstChild.focus(); }
+    } catch (err) { if (err.message !== 'auth') msg.textContent = 'تعذّر الاتصال، تحقق من الإنترنت.'; }
+    finally { busyLogin = false; }
+  });
+
+  /* ================= app ================= */
+  async function startApp() {
+    $('#app').hidden = false;
+    $('#main').replaceChildren(el('div', { class: 'loading', text: 'جارٍ تحميل المحتوى…' }));
+    try {
+      const [s, c, a] = await Promise.all([call('/api/schema'), call('/api/content'), call('/api/auth-info')]);
+      if (!s.ok || !c.ok) throw new Error(c.body?.error || 'load');
+      schema = s.body; data = c.body.content; sha = c.body.sha; saved = JSON.stringify(data); info = a.body || info;
+    } catch (e) {
+      if (e.message === 'auth') return;
+      $('#main').replaceChildren(el('div', { class: 'loading', text: 'تعذّر تحميل المحتوى. تأكد من إعدادات الربط مع GitHub ثم أعد المحاولة.' }));
+      return;
+    }
+    $('#siteLink').href = info.site || '#';
+    buildNav();
+    go(location.hash.slice(1) || schema[0].name);
+    pollDeploy(false);
+  }
+
+  function buildNav() {
+    const nav = $('#nav'); nav.replaceChildren();
+    schema.forEach((f, i) => nav.append(el('a', { href: '#' + f.name, 'data-s': f.name }, el('i', { text: String(i + 1).padStart(2, '0') }), cleanLabel(f.label))));
+    nav.append(el('hr'), el('a', { href: '#__settings', 'data-s': '__settings' }, el('i', { text: '⚙' }), 'الدخول والأمان'));
+  }
+  const cleanLabel = (l = '') => l.replace(/\s*\([^)]*\)\s*$/, '');
+  window.addEventListener('hashchange', () => go(location.hash.slice(1)));
+  function go(name) {
+    if (!data) return;
+    current = name;
+    document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('on', a.dataset.s === name));
+    closeMenu();
+    const main = $('#main'); main.replaceChildren();
+    if (name === '__settings') { renderSettings(main); window.scrollTo(0, 0); return; }
+    const f = schema.find((x) => x.name === name) || schema[0];
+    main.append(el('div', { class: 'phead' }, el('h2', { text: cleanLabel(f.label) }), f.description ? el('p', { text: f.description }) : null));
+    const grid = el('div', { class: 'grid' });
+    renderChildren(f, [f.name], grid, 1);
+    main.append(grid);
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- paths into the data ---------- */
+  function getP(path) { return path.reduce((o, k) => (o == null ? undefined : o[k]), data); }
+  function setP(path, val) {
+    let o = data;
+    for (let i = 0; i < path.length - 1; i++) { if (o[path[i]] == null || typeof o[path[i]] !== 'object') o[path[i]] = {}; o = o[path[i]]; }
+    o[path[path.length - 1]] = val;
+    markDirty();
+  }
+
+  /* ---------- form rendering ---------- */
+  function renderChildren(f, path, container, depth) {
+    for (const c of f.fields || []) container.append(renderField(c, [...path, c.name], depth));
+  }
+  function renderField(f, path, depth) {
+    if (f.type === 'object') return renderCard(f, path, depth);
+    if (f.type === 'file') return renderFile(f, path);
+    if (f.type === 'image') return f.multiple ? renderImages(f, path) : renderImage(f, path);
+    const val = getP(path) ?? '';
+    const ltr = LTR_NAMES.test(f.name);
+    const wrap = el('div', { class: 'f' + (f.type === 'text' ? ' wide' : '') });
+    const counter = f.max ? el('small') : null;
+    const lab = el('label', {}, el('span', { text: f.label || f.name }), counter);
+    wrap.append(lab);
+    if (f.description) wrap.append(el('div', { class: 'desc', text: f.description }));
+    let input;
+    if (f.type === 'select') {
+      input = el('select', {}, el('option', { value: '', text: '— بدون —' }), ...(f.values || []).map((v) => el('option', { value: v, text: optionLabel(v), selected: v === val })));
+    } else if (f.type === 'text') {
+      input = el('textarea', { rows: 3, maxlength: f.max, dir: ltr ? 'ltr' : 'auto' });
+      input.value = val;
+    } else {
+      input = el('input', { type: 'text', maxlength: f.max, dir: ltr ? 'ltr' : 'auto' });
+      input.value = val;
+    }
+    const count = () => { if (counter) { const n = input.value.length; counter.textContent = `${n} / ${f.max}`; counter.classList.toggle('over', n >= f.max); } };
+    input.addEventListener('input', () => { setP(path, input.value); count(); refreshSummary(input); });
+    count();
+    wrap.append(input);
+    return wrap;
+  }
+  // catalogue references show their title instead of g1, g2…
+  const FIXED = { red: 'البلك الأحمر', volcanic: 'البلك البركاني', 'cement-block': 'البلك الأسمنتي', insulated: 'البلك العازل', cement: 'الإسمنت', sand: 'الرمل', gravel: 'البحص', interlock: 'الإنترلوك', curbs: 'البردورات', other: 'مواد بناء أخرى', much: 'متوفر بكمية كبيرة', in: 'متوفر', ask: 'اسأل عن الكمية', soon: 'قريبًا', best: 'الأكثر طلبًا', new: 'وصل حديثًا', block: 'البلك', yard: 'الساحة', load: 'التحميل', truck: 'الشاحنات', factory: 'المصنع', wall: 'حاسبة الجدار', slab: 'حاسبة السقف', mortar: 'حاسبة المونة', 'red-100': 'أحمر 10 سم', 'red-150': 'أحمر 15 سم', 'red-200': 'أحمر 20 سم', 'red-15h': 'أحمر 15 فتحة', 'red-ins': 'أحمر معزول', hourdi: 'هوردي', 'cement-ins': 'أسمنتي معزول', white: 'أبيض', curb: 'بردورة' };
+  function optionLabel(v) { return FIXED[v] || v; }
+
+  function summaryOf(obj) {
+    if (!obj || typeof obj !== 'object') return '';
+    for (const k of ['name_ar', 'title_ar', 'caption_ar', 'label_ar', 'value', 'title_en', 'phone']) if (obj[k]) return String(obj[k]).replace(/\n/g, ' ');
+    return '';
+  }
+  function firstImage(obj) {
+    if (!obj || typeof obj !== 'object') return '';
+    for (const [k, v] of Object.entries(obj)) {
+      if (typeof v === 'string' && /^\/uploads\/.+\.(webp|png|jpe?g|svg)$/i.test(v)) return v;
+      if (Array.isArray(v) && typeof v[0] === 'string' && /^\/uploads\//.test(v[0])) return v[0];
+    }
+    return '';
+  }
+  function renderCard(f, path, depth) {
+    const det = el('details', { class: 'card' });
+    det._path = path;
+    const th = el('span', { class: 'th' });
+    const sub = el('span');
+    const sum = el('summary', {}, th, el('span', { class: 'tx' }, el('b', { text: cleanLabel(f.label) }), sub), el('span', { class: 'chev', text: '⌄' }));
+    det.append(sum);
+    det._refresh = () => {
+      const o = getP(path);
+      const s = summaryOf(o);
+      sub.textContent = s || 'فارغة — لن تظهر في الموقع';
+      sub.classList.toggle('empty', !s);
+      const im = firstImage(o);
+      th.hidden = !im;
+      if (im) previewInto(th, im, 'cover');
+    };
+    det._refresh();
+    let built = false;
+    det.addEventListener('toggle', () => {
+      if (!det.open || built) return;
+      built = true;
+      const body = el('div', { class: 'body' });
+      if (f.description) body.append(el('div', { class: 'hint', style: 'padding-top:12px', text: f.description }));
+      const grid = el('div', { class: 'grid' });
+      renderChildren(f, path, grid, depth + 1);
+      body.append(grid); det.append(body);
+    });
+    return det;
+  }
+  function refreshSummary(node) { const c = node.closest('details.card'); c?._refresh?.(); }
+
+  /* ---------- image previews ---------- */
+  const blobs = new Map();
+  async function imgURL(p) {
+    if (!p) return '';
+    if (/^(data|blob):/.test(p)) return p;
+    if (blobs.has(p)) return blobs.get(p);
+    const pr = (async () => {
+      const r = await fetch('/api/file?path=' + encodeURIComponent(p), { headers: { authorization: 'Bearer ' + token } });
+      if (!r.ok) return '';
+      return URL.createObjectURL(await r.blob());
+    })();
+    blobs.set(p, pr);
+    return pr;
+  }
+  const io = new IntersectionObserver((ents) => ents.forEach((e) => {
+    if (!e.isIntersecting) return;
+    io.unobserve(e.target);
+    const t = e.target;
+    imgURL(t._src).then((u) => { if (t._src && u) t.style.backgroundImage = `url("${u}")`; });
+  }), { rootMargin: '300px' });
+  function previewInto(node, p) { node._src = p; node.style.backgroundImage = ''; io.observe(node); }
+
+  /* ---------- uploading ---------- */
+  let chain = Promise.resolve();
+  const queue = (fn) => (chain = chain.then(fn, fn));
+  const slug = (name) => (name.replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'img');
+  async function prepare(file) {
+    if (file.type === 'application/pdf') return { blob: file, ext: 'pdf' };
+    if (file.type === 'video/mp4') return { blob: file, ext: 'mp4' };
+    if (file.type === 'image/svg+xml') return { blob: file, ext: 'svg' };
+    if (file.type === 'image/png' && file.size < 1.5e6) return { blob: file, ext: 'png' };
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+    cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+    let blob = await new Promise((r) => cv.toBlob(r, 'image/webp', 0.86));
+    if (!blob || blob.type !== 'image/webp') return { blob: await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.88)), ext: 'jpg' };
+    return { blob, ext: 'webp' };
+  }
+  const toB64 = (blob) => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(blob); });
+  function upload(file, folder) {
+    return queue(async () => {
+      const { blob, ext } = await prepare(file);
+      const path = `/uploads/${folder}/${slug(file.name)}-${Date.now().toString(36)}.${ext}`;
+      const r = await call('/api/upload', { method: 'POST', body: JSON.stringify({ path, data: await toB64(blob) }) });
+      if (!r.ok) throw new Error(r.body?.error || 'upload');
+      blobs.set(r.body.path, Promise.resolve(URL.createObjectURL(blob)));
+      return r.body.path;
+    });
+  }
+  const folderOf = (f) => (f.path ? f.path.replace(/^public\/uploads\/?/, '').replace(/\/$/, '') : '') || 'media';
+  function pick(multiple, accept = 'image/*') {
+    return new Promise((res) => {
+      const inp = $('#filePick'); inp.accept = accept; inp.multiple = multiple; inp.value = '';
+      inp.onchange = () => res([...inp.files]);
+      inp.click();
+    });
+  }
+  function forget(p) { if (p && /^\/uploads\//.test(p)) removed.add(p); }
+
+  function renderFile(f, path) {
+    const video = /video/.test(f.path || ''), max = video ? 20 : 12;
+    const wrap = el('div', { class: 'f img' }); wrap.append(el('label', {}, el('span', { text: f.label })));
+    if (f.description) wrap.append(el('div', { class: 'desc', text: f.description }));
+    const nm = el('div', { class: 'desc ltr' }), up = el('button', { class: 'b', type: 'button' }), del = el('button', { class: 'b danger', type: 'button', text: 'حذف' });
+    const paint = () => { const v = getP(path); nm.textContent = v ? v.split('/').pop() : 'لا يوجد ملف'; del.hidden = !v; up.textContent = v ? 'تغيير الملف' : 'رفع ملف'; };
+    up.addEventListener('click', async () => {
+      const [file] = await pick(false, video ? 'video/mp4' : 'application/pdf'); if (!file) return;
+      if (file.size > max * 1048576) { toast(`حجم الملف أكبر من ${max} ميجابايت`, true); return; }
+      up.disabled = true; up.textContent = 'جارٍ الرفع…';
+      try { const p = await upload(file, folderOf(f)); forget(getP(path)); setP(path, p); toast('تم رفع الملف. اضغط «حفظ ونشر» لاعتماده.'); } catch { toast('تعذّر رفع الملف', true); } finally { up.disabled = false; paint(); }
+    });
+    del.addEventListener('click', () => { if (!confirm('حذف هذا الملف من الموقع؟')) return; forget(getP(path)); setP(path, ''); paint(); });
+    paint(); wrap.append(nm, el('div', { class: 'ibtns' }, up, del)); return wrap;
+  }
+
+  function renderImage(f, path) {
+    const wrap = el('div', { class: 'f img' });
+    wrap.append(el('label', {}, el('span', { text: f.label })));
+    if (f.description) wrap.append(el('div', { class: 'desc', text: f.description }));
+    const pv = el('div', { class: 'pv' + (/white/.test(f.name) ? ' dark' : '') });
+    const del = el('button', { class: 'b danger', type: 'button', text: 'حذف' });
+    const up = el('button', { class: 'b', type: 'button', text: 'رفع صورة' });
+    const paint = () => {
+      const v = getP(path);
+      del.hidden = !v; up.textContent = v ? 'تغيير الصورة' : 'رفع صورة';
+      if (v) { pv.textContent = ''; previewInto(pv, v); } else { pv._src = ''; pv.style.backgroundImage = ''; pv.textContent = 'لا توجد صورة'; }
+    };
+    up.addEventListener('click', async () => {
+      const [file] = await pick(false); if (!file) return;
+      up.disabled = true; up.textContent = 'جارٍ الرفع…';
+      try { const p = await upload(file, folderOf(f)); forget(getP(path)); setP(path, p); paint(); refreshSummary(wrap); toast('تم رفع الصورة. اضغط «حفظ ونشر» لاعتمادها.'); }
+      catch { toast('تعذّر رفع الصورة', true); paint(); }
+      finally { up.disabled = false; }
+    });
+    del.addEventListener('click', () => { if (!confirm('حذف هذه الصورة من الموقع؟')) return; forget(getP(path)); setP(path, ''); paint(); refreshSummary(wrap); });
+    paint();
+    wrap.append(el('div', { class: 'imgbox' }, pv, el('div', { class: 'ibtns' }, up, del)));
+    return wrap;
+  }
+
+  function renderImages(f, path) {
+    const max = f.multiple?.max || 50;
+    const wrap = el('div', { class: 'f imgs' });
+    const counter = el('small');
+    wrap.append(el('label', {}, el('span', { text: f.label }), counter));
+    wrap.append(el('div', { class: 'desc', text: (f.description ? f.description + ' — ' : '') + 'اسحب الصور لترتيبها، والصورة الأولى هي الغلاف.' }));
+    const tiles = el('div', { class: 'tiles' });
+    wrap.append(tiles);
+    const list = () => (Array.isArray(getP(path)) ? getP(path) : []);
+    let dragFrom = -1;
+    const paint = (pending = 0) => {
+      const arr = list();
+      counter.textContent = `${arr.length} / ${max}`;
+      tiles.replaceChildren();
+      arr.forEach((p, i) => {
+        const t = el('div', { class: 'tile', draggable: 'true' });
+        previewInto(t, p);
+        const move = (d) => { const a = [...list()]; const j = i + d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; setP(path, a); paint(); refreshSummary(wrap); };
+        t.append(el('span', { class: 'n', text: i === 0 ? 'الغلاف' : String(i + 1) }),
+          el('div', { class: 'acts' },
+            el('button', { type: 'button', title: 'تقديم', text: '→', onclick: (e) => { e.stopPropagation(); move(-1); } }),
+            el('button', { type: 'button', class: 'x', title: 'حذف', text: '✕', onclick: (e) => { e.stopPropagation(); if (!confirm('حذف هذه الصورة؟')) return; const a = [...list()]; forget(a.splice(i, 1)[0]); setP(path, a); paint(); refreshSummary(wrap); } }),
+            el('button', { type: 'button', title: 'تأخير', text: '←', onclick: (e) => { e.stopPropagation(); move(1); } })));
+        t.addEventListener('dragstart', () => { dragFrom = i; t.classList.add('drag'); });
+        t.addEventListener('dragend', () => { t.classList.remove('drag'); tiles.querySelectorAll('.over').forEach((x) => x.classList.remove('over')); });
+        t.addEventListener('dragover', (e) => { e.preventDefault(); t.classList.add('over'); });
+        t.addEventListener('dragleave', () => t.classList.remove('over'));
+        t.addEventListener('drop', (e) => { e.preventDefault(); if (dragFrom < 0 || dragFrom === i) return; const a = [...list()]; const [m] = a.splice(dragFrom, 1); a.splice(i, 0, m); dragFrom = -1; setP(path, a); paint(); refreshSummary(wrap); });
+        tiles.append(t);
+      });
+      for (let k = 0; k < pending; k++) tiles.append(el('div', { class: 'tile up' }));
+      if (arr.length + pending < max) {
+        tiles.append(el('button', { class: 'addtile', type: 'button', onclick: add }, el('span', {}, el('b', { text: '+' }), 'إضافة صور')));
+      }
+    };
+    async function add() {
+      const room = max - list().length;
+      let files = await pick(true); if (!files.length) return;
+      if (files.length > room) { toast(`الحد الأقصى ${max} صورة؛ سيتم رفع ${room} فقط.`, true); files = files.slice(0, room); }
+      let left = files.length; paint(left);
+      for (const file of files) {
+        try { const p = await upload(file, folderOf(f)); setP(path, [...list(), p]); }
+        catch { toast('تعذّر رفع إحدى الصور', true); }
+        left--; paint(left);
+      }
+      refreshSummary(wrap);
+      toast('تم رفع الصور. اضغط «حفظ ونشر» لاعتمادها.');
+    }
+    paint();
+    return wrap;
+  }
+
+  /* ---------- save ---------- */
+  const bar = $('#savebar');
+  function markDirty() { bar.classList.toggle('show', JSON.stringify(data) !== saved); }
+  $('#undoBtn').addEventListener('click', () => {
+    if (!confirm('التراجع عن كل التغييرات غير المحفوظة؟')) return;
+    data = JSON.parse(saved); removed.clear(); markDirty(); go(current);
+  });
+  $('#saveBtn').addEventListener('click', save);
+  async function save(force) {
+    const btn = $('#saveBtn'); btn.disabled = true; $('#saveText').textContent = 'جارٍ الحفظ…';
+    try {
+      let r = await call('/api/content', { method: 'PUT', body: JSON.stringify({ content: data, sha }) });
+      if (r.status === 409) {
+        if (!confirm('تم تعديل المحتوى من مكان آخر بعد فتح اللوحة. هل تريد اعتماد نسختك الحالية؟')) { btn.disabled = false; $('#saveText').textContent = 'لديك تغييرات غير محفوظة'; return; }
+        const c = await call('/api/content'); sha = c.body.sha;
+        r = await call('/api/content', { method: 'PUT', body: JSON.stringify({ content: data, sha }) });
+      }
+      if (!r.ok) throw new Error(r.body?.error || 'save');
+      sha = r.body.sha; saved = JSON.stringify(data);
+      // remove photos that are no longer used anywhere
+      const text = saved;
+      for (const p of removed) if (!text.includes(`"${p}"`) && !PROTECTED.test(p)) call('/api/delete', { method: 'POST', body: JSON.stringify({ path: p }) }).catch(() => {});
+      removed.clear();
+      markDirty();
+      toast('تم الحفظ ✓ سيظهر التحديث في الموقع خلال دقيقتين تقريباً.', false, 5000);
+      pollDeploy(true);
+    } catch (e) {
+      if (e.message !== 'auth') toast('تعذّر الحفظ. حاول مرة أخرى.', true);
+    } finally { btn.disabled = false; $('#saveText').textContent = 'لديك تغييرات غير محفوظة'; }
+  }
+  window.addEventListener('beforeunload', (e) => { if (data && JSON.stringify(data) !== saved) { e.preventDefault(); e.returnValue = ''; } });
+
+  let pollT;
+  async function pollDeploy(justSaved, tries = 0) {
+    clearTimeout(pollT);
+    const pill = $('#deploy');
+    try {
+      const r = await call('/api/status');
+      const st = r.body?.state;
+      if (st === 'unknown' || !st) { pill.hidden = !justSaved; pill.className = 'pill'; pill.textContent = 'تم الحفظ'; return; }
+      pill.hidden = false;
+      if (st === 'running' || (justSaved && tries < 2)) { pill.className = 'pill run'; pill.textContent = 'جارٍ النشر…'; if (tries < 40) pollT = setTimeout(() => pollDeploy(justSaved, tries + 1), 8000); }
+      else if (st === 'done') { pill.className = 'pill'; pill.textContent = 'الموقع محدّث ✓'; if (justSaved && tries > 0) toast('تم نشر التحديث على الموقع ✓'); }
+      else { pill.className = 'pill'; pill.textContent = 'تعذّر النشر'; }
+    } catch {}
+  }
+
+  /* ================= settings ================= */
+  function renderSettings(main) {
+    main.append(el('div', { class: 'phead' }, el('h2', { text: 'الدخول والأمان' }), el('p', { text: 'اختر طريقة الدخول إلى لوحة التحكم. لتأكيد أي تغيير يُطلب الرمز أو كلمة المرور الحالية، وبعد الحفظ تُغلق كل الجلسات المفتوحة على الأجهزة الأخرى.' })));
+    const f = el('form', { class: 'sform', autocomplete: 'off' });
+    const radio = (v, title, d) => el('label', {}, el('input', { type: 'radio', name: 'm', value: v, checked: info.method === v }), el('b', { text: title }), el('span', { text: d }));
+    const lenSel = el('select', {}, ...[3, 4, 5, 6, 7, 8].map((n) => el('option', { value: n, text: `${n} أرقام`, selected: n === info.pinLength })));
+    const pin1 = el('input', { type: 'password', inputmode: 'numeric', class: 'ltr', autocomplete: 'new-password' });
+    const pin2 = el('input', { type: 'password', inputmode: 'numeric', class: 'ltr', autocomplete: 'new-password' });
+    const email = el('input', { type: 'email', class: 'ltr', autocomplete: 'off' });
+    const pass1 = el('input', { type: 'password', class: 'ltr', autocomplete: 'new-password' });
+    const pass2 = el('input', { type: 'password', class: 'ltr', autocomplete: 'new-password' });
+    const cur = el('input', { type: 'password', class: 'ltr', inputmode: info.method === 'pin' ? 'numeric' : 'text', autocomplete: 'current-password' });
+    const msg = el('div', { class: 'smsg' });
+    const fl = (label, input, hint) => el('div', { class: 'fl' }, el('span', { text: label }), input, hint ? el('div', { class: 'hint', text: hint }) : null);
+    const pinBox = el('div', { class: 'row' }, fl('عدد أرقام الرمز', lenSel), el('div'), fl('الرمز الجديد', pin1, 'أرقام فقط. اتركه فارغاً للإبقاء على الرمز الحالي (إذا لم يتغير عدد الأرقام).'), fl('تأكيد الرمز الجديد', pin2));
+    const mailBox = el('div', { class: 'row' }, el('div', { class: 'fl', style: 'grid-column:1/-1' }, el('span', { text: 'البريد الإلكتروني' }), email), fl('كلمة المرور الجديدة', pass1, '8 أحرف على الأقل. اتركها فارغة للإبقاء على الحالية.'), fl('تأكيد كلمة المرور', pass2));
+    const sync = () => { const m = f.querySelector('input[name=m]:checked').value; pinBox.hidden = m !== 'pin'; mailBox.hidden = m !== 'email'; };
+    f.append(
+      el('h3', { text: 'طريقة الدخول' }),
+      el('div', { class: 'seg', onchange: sync }, radio('pin', 'رمز سري', 'أرقام فقط، وتحدد عدد أرقامه'), radio('email', 'البريد وكلمة المرور', 'بريد إلكتروني وكلمة مرور')),
+      pinBox, mailBox, el('hr'),
+      fl(info.method === 'pin' ? 'الرمز الحالي (للتأكيد)' : 'كلمة المرور الحالية (للتأكيد)', cur),
+      el('div', {}, el('button', { class: 'b dark', type: 'submit', text: 'حفظ إعدادات الدخول' })),
+      msg,
+    );
+    call('/api/settings').then((r) => { if (r.ok) email.value = r.body.email || ''; }).catch(() => {});
+    sync();
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault(); msg.className = 'smsg'; msg.textContent = '';
+      const m = f.querySelector('input[name=m]:checked').value;
+      const err = (t) => { msg.className = 'smsg err'; msg.textContent = t; };
+      const body = { method: m, [info.method === 'pin' ? 'currentPin' : 'currentPassword']: cur.value };
+      if (!cur.value) return err('أدخل الرمز أو كلمة المرور الحالية للتأكيد.');
+      if (m === 'pin') {
+        const len = Number(lenSel.value);
+        const must = info.method !== 'pin' || len !== info.pinLength;
+        if (pin1.value || must) {
+          if (!new RegExp(`^\\d{${len}}$`).test(pin1.value)) return err(`الرمز الجديد يجب أن يتكون من ${len} أرقام.`);
+          if (pin1.value !== pin2.value) return err('تأكيد الرمز غير مطابق.');
+          body.newPin = pin1.value;
+        }
+        body.pinLength = len;
+      } else {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) return err('أدخل بريداً إلكترونياً صحيحاً.');
+        const must = info.method !== 'email';
+        if (pass1.value || must) {
+          if (pass1.value.length < 8) return err('كلمة المرور يجب ألا تقل عن 8 أحرف.');
+          if (pass1.value !== pass2.value) return err('تأكيد كلمة المرور غير مطابق.');
+          body.newPassword = pass1.value;
+        }
+        body.email = email.value.trim();
+      }
+      const r = await call('/api/settings', { method: 'PUT', body: JSON.stringify(body) }).catch(() => null);
+      if (!r) return err('تعذّر الاتصال.');
+      if (r.ok) {
+        setToken(r.body.token); info.method = r.body.method; info.pinLength = r.body.pinLength;
+        toast('تم حفظ إعدادات الدخول ✓', false, 4000);
+        go('__settings');
+        return;
+      }
+      if (r.status === 401) return err(r.body?.left > 0 ? `الرمز أو كلمة المرور الحالية غير صحيحة. المحاولات المتبقية: ${r.body.left}` : 'الرمز أو كلمة المرور الحالية غير صحيحة.');
+      if (r.status === 429) return err(`تم الإيقاف مؤقتاً بسبب محاولات خاطئة. حاول بعد ${r.body.wait} دقيقة.`);
+      err('تعذّر حفظ الإعدادات، تحقق من البيانات.');
+    });
+    main.append(f);
+    main.append(el('div', { class: 'note', style: 'margin-top:16px;max-width:640px' }, el('b', { text: 'حماية تلقائية: ' }), 'بعد 5 محاولات خاطئة يُوقف الدخول من الجهاز نفسه لمدة 15 دقيقة. وكلما زاد عدد أرقام الرمز زادت صعوبة تخمينه.'));
+  }
+
+  /* ---------- menu (phones) ---------- */
+  const side = $('#side'), scrim = $('#scrim');
+  function closeMenu() { side.classList.remove('open'); scrim.hidden = true; }
+  $('#menuBtn').addEventListener('click', () => { const o = !side.classList.contains('open'); side.classList.toggle('open', o); scrim.hidden = !o; });
+  scrim.addEventListener('click', closeMenu);
+  $('#logout').addEventListener('click', () => { if (data && JSON.stringify(data) !== saved && !confirm('لديك تغييرات غير محفوظة. الخروج دون حفظ؟')) return; data = null; signOut(false); });
+
+  token ? startApp() : showLogin();
+})();
+</script>
+</body>
+</html>

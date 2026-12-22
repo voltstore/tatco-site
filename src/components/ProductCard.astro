@@ -1,0 +1,12 @@
+---
+import Icon from './Icon.astro';
+const { c, p } = Astro.props; const T = c.T;
+---
+<article class="pc" data-id={p.slug} data-cat={p.category} data-thick={p.thick.join(' ')} data-find={`${p.name} ${p.name_ar} ${p.name_en} ${p.catName} ${p.size} ${p.use}`.toLowerCase()}>
+  <a class="pc-img" href={p.url} tabindex="-1" aria-hidden="true"><img src={p.img} alt="" width="900" height="900" loading="lazy" decoding="async" />{p.badge && <span class={`tag ${p.badge}`}>{T.badge[p.badge]}</span>}</a>
+  <h3><a href={p.url}>{p.name}</a></h3>
+  <dl><div><dt>{T.size}</dt><dd>{p.size}</dd></div><div><dt>{T.use}</dt><dd>{p.use}</dd></div>{p.specs[0] && <div><dt>{p.specs[0][0]}</dt><dd>{p.specs[0][1]}</dd></div>}</dl>
+  <p class={`st ${p.stock}`}>{T.stock[p.stock]}</p>
+  <div class="pc-act"><a class="btn line" href={p.url}>{T.details}</a><button class="sq" data-add={p.slug} aria-label={`${T.add}: ${p.name}`}><Icon n="plus" /></button></div>
+  <label class="cmp"><input type="checkbox" data-cmp={p.slug} /><span>{T.compare}</span></label>
+</article>

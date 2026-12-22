@@ -1,0 +1,4 @@
+---
+const { c, light = false } = Astro.props; const B = c.site.brand;
+---
+<a class="logo" href={c.href('index')} aria-label={c.t(B, 'name')}><img src={c.u(light ? B.mark_light : B.mark)} alt="" width="560" height="531" /><img class="w" src={c.u(B.word)} alt={c.t(B, 'short')} width="640" height="152" /></a>

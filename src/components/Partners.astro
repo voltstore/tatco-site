@@ -1,0 +1,4 @@
+---
+const { c, why = true } = Astro.props; const T = c.T, S = c.site; const ps = c.list(S.partners, 'logo'), w = why ? c.list(S.why, 'label') : [];
+---
+<section class="part wrap" id="partners"><div class="pt-h"><h2>{T.partnersH}</h2>{w.length > 0 && <dl>{w.map((x) => <div><dt>{c.t(x, 'value')}</dt><dd>{c.t(x, 'label')}</dd></div>)}</dl>}</div><ul>{ps.map((p) => <li><img src={c.u(p.logo)} alt={c.t(p, 'name')} title={c.t(p, 'name')} loading="lazy" decoding="async" /></li>)}</ul></section>

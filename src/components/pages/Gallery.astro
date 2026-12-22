@@ -1,0 +1,10 @@
+---
+import Base from '../../layouts/Base.astro';
+const { c } = Astro.props; const T = c.T; const g = c.list(c.site.gallery, 'img'); const cs = [...new Set(g.map((x) => x.category))].filter((k) => T.gcat[k]); const v = c.site.video;
+---
+<Base c={c} title={T.pGallery} desc={T.pGalleryT}>
+  <div class="ph wrap"><h1>{T.pGallery}</h1><p>{T.pGalleryT}</p></div>
+  {c.has(v.file) && <section class="vid wrap"><video src={c.u(v.file)} controls playsinline preload="metadata"></video></section>}
+  <section class="gl wrap" data-gallery><div class="chips" role="group"><button data-g="" aria-pressed="true">{T.all}</button>{cs.map((k) => <button data-g={k} aria-pressed="false">{T.gcat[k]}</button>)}</div>
+    <div class="ms">{g.map((x) => <button data-lb={c.u(x.img)} data-cap={c.t(x, 'title')} data-g={x.category}><img src={c.u(x.img)} alt={c.t(x, 'title')} loading="lazy" decoding="async" /><span>{c.t(x, 'title')}</span></button>)}</div></section>
+</Base>

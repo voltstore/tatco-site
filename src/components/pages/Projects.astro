@@ -1,0 +1,12 @@
+---
+import Base from '../../layouts/Base.astro'; import Compare from '../Compare.astro';
+const { c } = Astro.props; const T = c.T; const ps = c.list(c.site.projects, 'title');
+---
+<Base c={c} title={T.pProjects} desc={T.pProjectsT}>
+  <div class="ph wrap"><h1>{T.pProjects}</h1><p>{T.pProjectsT}</p></div>
+  <div class="pj wrap">{ps.map((p) => { const im = [p.img1, p.img2, p.img3].filter(c.has); return <article id={p.id} class={c.has(p.before) && c.has(p.after) ? 'wba' : ''}>
+    <div class="pj-t"><h2>{c.t(p, 'title')}</h2>{c.t(p, 'city') && <p class="ct">{c.t(p, 'city')}</p>}<p>{c.t(p, 'text')}</p></div>
+    {c.has(p.before) && c.has(p.after) ? <Compare c={c} a={c.u(p.before)} b={c.u(p.after)} /> : <button class="big" data-lb={c.u(im[0])}><img src={c.u(im[0])} alt={c.t(p, 'title')} loading="lazy" decoding="async" /></button>}
+    {(c.has(p.before) ? im : im.slice(1)).length > 0 && <div class="th">{(c.has(p.before) ? im : im.slice(1)).map((x) => <button data-lb={c.u(x)}><img src={c.u(x)} alt={c.t(p, 'title')} loading="lazy" decoding="async" /></button>)}</div>}
+  </article>; })}</div>
+</Base>

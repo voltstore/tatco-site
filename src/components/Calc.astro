@@ -1,0 +1,20 @@
+---
+import Icon from './Icon.astro';
+const { c, full = false } = Astro.props; const T = c.T;
+const opts = c.products.filter((p) => p.calc === 'wall' && p.thick.length);
+---
+<div class="calc" data-calc="wall">
+  <form class="cf" onsubmit="return false">
+    <label class="fld"><span>{T.len}</span><b><input name="len" type="number" inputmode="decimal" min="0" step="0.1" value="10" /><i>{T.m}</i></b></label>
+    <label class="fld"><span>{T.hgt}</span><b><input name="hgt" type="number" inputmode="decimal" min="0" step="0.1" value="3" /><i>{T.m}</i></b></label>
+    <label class="fld"><span>{T.openings}</span><b><input name="open" type="number" inputmode="decimal" min="0" step="0.1" value="2" /><i>{T.m2}</i></b></label>
+    <label class="fld"><span>{T.waste}</span><b><input name="waste" type="number" inputmode="decimal" min="0" max="30" step="1" value="5" /><i>%</i></b></label>
+    <label class="fld wide"><span>{T.block}</span><b><select name="block">{opts.map((p) => <option value={p.slug}>{p.name}</option>)}</select><Icon n="down" s={18} /></b></label>
+  </form>
+  <div class="cr">
+    <canvas class="wall" aria-hidden="true"></canvas>
+    <p class="out" aria-live="polite"><span>{T.result}</span><strong data-out>342</strong><span>{T.blocks}</span></p>
+    <p class="sub" data-sub></p>
+    <button class="btn ink" data-calc-add>{T.toBasket}</button>
+  </div>
+</div>

@@ -1,0 +1,8 @@
+---
+import Base from '../../layouts/Base.astro'; import Logo from '../Logo.astro';
+const { c } = Astro.props; const T = c.T, S = c.site; const pages = []; for (let i = 0; i < c.products.length; i += 4) pages.push(c.products.slice(i, i + 4));
+---
+<Base c={c} title={T.catalogTitle} bare>
+  <div class="ctl"><section class="cv"><Logo c={c} /><img src={c.u('/uploads/photos/yard-row.webp')} alt="" /><h1>{T.catalogTitle}</h1><p>{c.t(S.hero, 'text')}</p><p dir="ltr" class="cc">{c.C.phone}&nbsp;&nbsp;&nbsp;{c.C.email}</p></section>
+  {pages.map((g) => <section class="pg">{g.map((p) => <article><img src={p.img} alt="" /><div><h2>{p.name}</h2><p>{p.desc}</p><dl><div><dt>{T.size}</dt><dd>{p.size}</dd></div><div><dt>{T.use}</dt><dd>{p.use}</dd></div>{p.specs.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl></div></article>)}<footer><Logo c={c} /><span dir="ltr">{c.C.phone}</span><span dir="ltr">{c.C.email}</span></footer></section>)}</div>
+</Base>

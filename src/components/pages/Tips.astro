@@ -1,0 +1,8 @@
+---
+import Base from '../../layouts/Base.astro';
+const { c } = Astro.props; const T = c.T; const ts = c.list(c.site.tips, 'title');
+---
+<Base c={c} title={T.pTips} desc={T.pTipsT}>
+  <div class="ph wrap"><h1>{T.pTips}</h1><p>{T.pTipsT}</p></div>
+  <ul class="tl wrap">{ts.map((t) => <li><a href={c.href('tip-' + t.id.slice(1))}><img src={c.u(t.img)} alt="" loading="lazy" decoding="async" /><div><h2>{c.t(t, 'title')}</h2><p>{c.t(t, 'intro')}</p><span class="lk">{T.read}</span></div></a></li>)}</ul>
+</Base>

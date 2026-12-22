@@ -1,0 +1,21 @@
+---
+import Base from '../../layouts/Base.astro'; import Icon from '../Icon.astro'; import Viewer from '../Viewer.astro'; import ProductCard from '../ProductCard.astro';
+const { c, slug } = Astro.props; const T = c.T; const p = c.products.find((x) => x.slug === slug);
+const sim = [...c.products.filter((x) => x.slug !== slug && x.category === p.category), ...c.products.filter((x) => x.slug !== slug && x.category !== p.category && x.thick.some((t) => p.thick.includes(t))), ...c.products.filter((x) => x.slug !== slug)].filter((x, i, a) => a.indexOf(x) === i).slice(0, 4);
+---
+<Base c={c} title={p.name} desc={p.desc} active="products">
+  <article class="pd wrap">
+    <p class="bc"><a href={c.href('products')}>{T.back}</a><span>/</span><a href={`${c.href('products')}?type=${p.category}`}>{p.catName}</a></p>
+    <div class="pd-v">{p.model ? <Viewer c={c} p={p} /> : <div class="viewer flat"><img src={p.img} alt={p.name} width="900" height="900" /></div>}<p class="nt">{T.modelNote}</p></div>
+    <div class="pd-i">
+      <h1>{p.name}</h1><p class={`st ${p.stock}`}>{T.stock[p.stock]}{p.badge && <em>{T.badge[p.badge]}</em>}</p><p class="ds">{p.desc}</p>
+      <form class="buy" onsubmit="return false"><label><span>{T.qty}</span><input type="number" inputmode="numeric" min="1" value={p.calc === 'wall' || p.calc === 'slab' ? 1000 : 1} data-qty /></label><button class="btn brand" data-add={p.slug} data-qtyfrom>{T.quote}</button><a class="btn line" href={c.wa(`${T.greet}\n- ${p.name} (${p.size})`)} target="_blank" rel="noopener"><Icon n="wa" />{T.whatsapp}</a></form>
+      <h2>{T.specs}</h2>
+      <dl class="sp"><div><dt>{T.size}</dt><dd>{p.size}</dd></div>{p.specs.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}<div><dt>{T.weight}</dt><dd>{p.weight || T.onQuote}</dd></div><div><dt>{T.pallet}</dt><dd>{p.pallet || T.onQuote}</dd></div>{p.approvals && <div><dt>{T.approvals}</dt><dd>{p.approvals}</dd></div>}</dl>
+      <h2>{T.uses}</h2><ul class="us">{p.uses.map((x) => <li>{x}</li>)}</ul>
+      {(p.calc === 'wall' || p.calc === 'slab' || p.calc === 'mortar') && <a class="lk" href={c.href('calculator') + (p.calc === 'wall' ? `?block=${p.slug}` : '#' + p.calc)}>{T.pCalc}</a>}
+    </div>
+  </article>
+  {(p.photos.length > 0 || p.videoUrl) && <section class="pd-ph wrap"><h2>{T.photos}</h2><div class={`n${p.photos.length + (p.videoUrl ? 1 : 0)}`}>{p.videoUrl && <video src={p.videoUrl} controls playsinline preload="metadata"></video>}{p.photos.map((x) => <button data-lb={x}><img src={x} alt={p.name} loading="lazy" decoding="async" /></button>)}</div></section>}
+  <section class="best wrap"><div class="sh"><h2>{T.similar}</h2></div><div class="row">{sim.map((x) => <ProductCard c={c} p={x} />)}</div></section>
+</Base>

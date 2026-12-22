@@ -1,0 +1,9 @@
+---
+import Base from '../../layouts/Base.astro';
+const { c, id } = Astro.props; const T = c.T; const t = c.site.tips['t' + id]; const more = c.list(c.site.tips, 'title').filter((x) => x.id !== 't' + id).slice(0, 3);
+---
+<Base c={c} title={c.t(t, 'title')} desc={c.t(t, 'intro')} active="tips">
+  <article class="ar"><header class="wrap"><p class="bc"><a href={c.href('tips')}>{T.backTips}</a></p><h1>{c.t(t, 'title')}</h1><p>{c.t(t, 'intro')}</p></header><div class="wrap"><img src={c.u(t.img)} alt="" decoding="async" /></div>
+    <div class="tx">{c.lines(c.t(t, 'body')).map((l) => l.startsWith('## ') ? <h2>{l.slice(3)}</h2> : <p>{l}</p>)}<a class="btn line" href={c.href('calculator')}>{T.pCalc}</a></div></article>
+  <section class="tips wrap"><h2>{T.tipsH}</h2><ul>{more.map((x) => <li><a href={c.href('tip-' + x.id.slice(1))}><img src={c.u(x.img)} alt="" loading="lazy" /><b>{c.t(x, 'title')}</b><span>{c.t(x, 'intro')}</span></a></li>)}</ul></section>
+</Base>

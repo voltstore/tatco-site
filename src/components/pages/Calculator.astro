@@ -1,0 +1,26 @@
+---
+import Base from '../../layouts/Base.astro'; import Calc from '../Calc.astro'; import Icon from '../Icon.astro';
+const { c } = Astro.props; const T = c.T;
+const F = [['area', T.area, 28, T.m2], ['waste', T.waste, 10, '%']];
+---
+<Base c={c} title={T.pCalc} desc={T.calcT}>
+  <div class="ph wrap"><h1>{T.pCalc}</h1><p>{T.approx}</p></div>
+  <section class="calc-band full" data-tabs><div class="wrap">
+    <div class="tabs" role="tablist">{Object.entries(T.tabs).map(([k, v], i) => <button role="tab" id={`t-${k}`} aria-controls={k} aria-selected={i === 0 ? 'true' : 'false'}>{v}</button>)}</div>
+    <div role="tabpanel" id="wall" aria-labelledby="t-wall"><Calc c={c} full /></div>
+    <div role="tabpanel" id="mortar" aria-labelledby="t-mortar" hidden><div class="calc" data-calc="mortar"><form class="cf" onsubmit="return false">
+      <label class="fld wide"><span>{T.work}</span><b><select name="work"><option value="wall">{T.workWall}</option><option value="plaster">{T.workPlaster}</option></select><Icon n="down" s={18} /></b></label>
+      {F.map(([n, l, v, u]) => <label class="fld"><span>{l}</span><b><input name={n} type="number" inputmode="decimal" min="0" value={v} /><i>{u}</i></b></label>)}
+      <label class="fld" data-for="wall"><span>{T.thick}</span><b><select name="thick"><option value="20">20 {T.cm}</option><option value="15">15 {T.cm}</option><option value="10">10 {T.cm}</option></select><Icon n="down" s={18} /></b></label>
+      <label class="fld" data-for="plaster" hidden><span>{T.pthick}</span><b><input name="pt" type="number" inputmode="decimal" min="0" step="0.5" value="1.5" /><i>{T.cm}</i></b></label>
+      <label class="fld" data-for="plaster" hidden><span>{T.faces}</span><b><select name="faces"><option value="2">2</option><option value="1">1</option></select><Icon n="down" s={18} /></b></label>
+      <label class="fld"><span>{T.mixL}</span><b><select name="mix"><option value="4" dir="ltr">1 : 4</option><option value="3" dir="ltr">1 : 3</option><option value="5" dir="ltr">1 : 5</option><option value="6" dir="ltr">1 : 6</option></select><Icon n="down" s={18} /></b></label></form>
+      <div class="cr"><p class="out two" aria-live="polite"><strong data-bags>0</strong><span>{T.bags}</span><strong data-sand>0</strong><span>{T.sandR}</span></p><button class="btn ink" data-calc-add>{T.toBasket}</button></div></div></div>
+    <div role="tabpanel" id="slab" aria-labelledby="t-slab" hidden><div class="calc" data-calc="slab"><form class="cf" onsubmit="return false">
+      <label class="fld"><span>{T.area}</span><b><input name="area" type="number" inputmode="decimal" min="0" value="100" /><i>{T.m2}</i></b></label>
+      <label class="fld"><span>{T.rib}</span><b><select name="rib"><option value="10">10 {T.cm}</option><option value="12">12 {T.cm}</option><option value="15">15 {T.cm}</option></select><Icon n="down" s={18} /></b></label>
+      <label class="fld"><span>{T.waste}</span><b><input name="waste" type="number" inputmode="decimal" min="0" value="5" /><i>%</i></b></label></form>
+      <div class="cr"><canvas class="wall" aria-hidden="true"></canvas><p class="out" aria-live="polite"><span>{T.result}</span><strong data-out>0</strong><span>{T.slabR}</span></p><p class="sub" data-sub></p><button class="btn ink" data-calc-add>{T.toBasket}</button></div></div></div>
+  </div></section>
+  <section class="fm wrap"><h2>{T.formulaH}</h2><ul>{T.formulas.map((f) => <li>{f}</li>)}</ul></section>
+</Base>

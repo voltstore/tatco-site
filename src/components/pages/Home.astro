@@ -1,0 +1,44 @@
+---
+import Base from '../../layouts/Base.astro'; import Icon from '../Icon.astro'; import ProductCard from '../ProductCard.astro'; import Calc from '../Calc.astro'; import Partners from '../Partners.astro';
+const { c } = Astro.props; const T = c.T, S = c.site;
+const story = c.list(S.story, 'title'); const best = c.products.filter((p) => p.badge === 'best'), fresh = c.products.filter((p) => p.badge === 'new');
+const projects = c.list(S.projects, 'title').filter((p) => c.has(p.img1)); const services = c.list(S.services, 'title'), fleet = c.list(S.fleet, 'title').filter((f) => c.has(f.img)), faq = c.list(S.faq, 'q'), tips = c.list(S.tips, 'title');
+const nl = (s) => s.split('\n');
+---
+<Base c={c}>
+  <Fragment slot="head"><link rel="preload" as="image" href={`${c.root}uploads/brand/hero-${c.isAr ? 'ar' : 'en'}-m.webp`} media="(max-width:759px)" /><link rel="preload" as="image" href={`${c.root}uploads/brand/hero-${c.isAr ? 'ar' : 'en'}.webp`} media="(min-width:760px)" /></Fragment>
+  <section class="hero" data-hero>
+    <div class="stage">
+      <picture class="poster"><source media="(max-width:759px)" srcset={`${c.root}uploads/brand/hero-${c.isAr ? 'ar' : 'en'}-m.webp`} /><img src={`${c.root}uploads/brand/hero-${c.isAr ? 'ar' : 'en'}.webp`} alt="" /></picture>
+      <canvas aria-hidden="true"></canvas>
+      <svg class="dims" aria-hidden="true"><path /></svg><span class="dim" dir="ltr">400</span><span class="dim" dir="ltr">200</span><span class="dim" dir="ltr">200</span>
+      <div class="hero-copy"><h1>{nl(c.t(S.hero, 'title')).map((l) => <span>{l}</span>)}</h1><p>{c.t(S.hero, 'text')}</p>
+        <div class="hb"><a class="btn brand" href={c.href('products')}>{T.browse}</a><a class="btn line" href={c.href('contact')}>{T.quote}</a></div>
+        <div class="hl"><a href={c.wa()} target="_blank" rel="noopener"><Icon n="wa" />{T.whatsapp}</a><a href={c.tel}><Icon n="call" />{T.call}</a></div></div>
+      {story.map((s) => <div class="cap"><h2>{c.t(s, 'title')}</h2><p>{c.t(s, 'text')}</p></div>)}
+    </div>
+  </section>
+
+  <section class="agency wrap"><img src={c.u(S.agency.logo)} alt={c.isAr ? 'الخزف السعودي' : 'Saudi Ceramics'} loading="lazy" /><div><h2>{c.t(S.agency, 'title')}</h2><p>{c.t(S.agency, 'text')}</p><a class="lk" href={c.href('about#certs')}>{T.certsH}</a></div></section>
+
+  <Partners c={c} />
+
+  <section class="shelf"><div class="wrap"><h2>{T.catsH}</h2><ul>{c.cats.map((k) => <li><a href={`${c.href('products')}?type=${k.key}`}><img src={k.img} alt="" width="900" height="900" loading="lazy" decoding="async" /><b>{k.name}</b></a></li>)}</ul></div></section>
+
+  <section class="best wrap"><div class="sh"><h2>{T.bestH}</h2><a class="lk" href={c.href('products')}>{T.browse}</a></div><div class="row">{best.map((p) => <ProductCard c={c} p={p} />)}</div></section>
+
+  <section class="works"><div class="wrap"><div class="wk-p">{projects.map((p, i) => <img src={c.u(p.img1)} alt={c.t(p, 'title')} class={i === 0 ? 'on' : ''} loading="lazy" decoding="async" />)}</div>
+    <div class="wk-l"><h2>{T.projH}</h2><ol>{projects.map((p, i) => <li><a href={c.href('projects#' + p.id)} class={i === 0 ? 'on' : ''}><b>{c.t(p, 'title')}</b><span>{[c.t(p, 'city'), c.t(p, 'text')].filter(Boolean).join('، ')}</span></a></li>)}</ol><a class="btn line" href={c.href('projects')}>{T.projAll}</a></div></div></section>
+
+  <section class="calc-band"><div class="wrap"><div class="cb-h"><h2>{T.calcH}</h2><p>{T.calcT}</p></div><Calc c={c} /><p class="cb-f"><a class="lk" href={c.href('calculator')}>{T.calcMore}</a></p></div></section>
+
+  <section class="serv wrap"><h2>{T.servH}</h2><ul>{services.map((s) => <li><h3>{c.t(s, 'title')}</h3><p>{c.t(s, 'text')}</p></li>)}</ul></section>
+
+  <section class="fleet"><img class="fl-big" src={c.u('/uploads/photos/truck-cement.webp')} alt={T.fleetH} loading="lazy" decoding="async" /><div class="wrap fl-c"><h2>{T.fleetH}</h2><ul>{fleet.map((f) => <li><b>{c.t(f, 'title')}</b><span>{c.t(f, 'text')}</span></li>)}</ul></div></section>
+
+  {fresh.length > 0 && <section class="best wrap fresh"><div class="sh"><h2>{T.newH}</h2></div><div class="row two">{fresh.map((p) => <ProductCard c={c} p={p} />)}</div></section>}
+
+  <section class="tips wrap"><div class="sh"><h2>{T.tipsH}</h2><a class="lk" href={c.href('tips')}>{T.tipsAll}</a></div><ul>{tips.slice(0, 3).map((t) => <li><a href={c.href('tip-' + t.id.slice(1))}><img src={c.u(t.img)} alt="" loading="lazy" decoding="async" /><b>{c.t(t, 'title')}</b><span>{c.t(t, 'intro')}</span></a></li>)}</ul></section>
+
+  <section class="faq wrap" id="faq"><h2>{T.faqH}</h2><div>{faq.map((q) => <details><summary>{c.t(q, 'q')}<Icon n="down" /></summary><p>{c.t(q, 'a')}</p></details>)}</div></section>
+</Base>

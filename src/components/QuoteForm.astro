@@ -1,0 +1,13 @@
+---
+import Icon from './Icon.astro';
+const { c } = Astro.props; const T = c.T;
+---
+<form class="qf" novalidate data-quote>
+  <div class="qf-sel" hidden><h3>{T.selected}</h3><ul class="bl"></ul></div>
+  <label class="tx wide"><span>{T.what}</span><textarea name="what" rows="3" placeholder={T.whatPh}></textarea></label>
+  <label class="tx"><span>{T.name}</span><input name="name" autocomplete="name" /><em></em></label>
+  <label class="tx"><span>{T.phone}</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" /><em></em></label>
+  <label class="tx"><span>{T.city}</span><input name="city" autocomplete="address-level2" /></label>
+  <label class="tx"><span>{T.notes} <small>({T.opt})</small></span><input name="notes" /></label>
+  <div class="wide act"><button class="btn brand" type="submit"><Icon n="wa" />{T.sendMsg}</button>{c.C.email && <button class="txt" type="button" data-mail>{T.emailInstead}</button>}</div>
+</form>

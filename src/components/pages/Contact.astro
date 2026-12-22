@@ -1,0 +1,10 @@
+---
+import Base from '../../layouts/Base.astro'; import Icon from '../Icon.astro'; import QuoteForm from '../QuoteForm.astro';
+const { c } = Astro.props; const T = c.T, C = c.C; const q = encodeURIComponent(C.map_query || c.t(C, 'address'));
+---
+<Base c={c} title={T.pContact} desc={T.pContactT}>
+  <div class="ph wrap"><h1>{T.pContact}</h1><p>{T.pContactT}</p></div>
+  <div class="cn wrap"><QuoteForm c={c} />
+    <ul class="cl"><li><a href={c.wa()} target="_blank" rel="noopener"><Icon n="wa" /><span>{T.whatsapp}</span><b dir="ltr">{C.phone}</b></a></li><li><a href={c.tel}><Icon n="call" /><span>{T.call}</span><b dir="ltr">{C.phone}</b></a></li><li><a href={`mailto:${C.email}`}><Icon n="mail" /><span>{T.email}</span><b dir="ltr">{C.email}</b></a></li><li><a href={C.map_link || `https://www.google.com/maps/search/?api=1&query=${q}`} target="_blank" rel="noopener"><Icon n="pin" /><span>{T.address}</span><b>{c.t(C, 'address')}</b></a></li>{c.has(C.catalog) && <li><a href={c.u(C.catalog)} download><Icon n="file" /><span>{T.catalog}</span><b>{T.catalogT}</b></a></li>}</ul></div>
+  <iframe class="map" title={T.address} loading="lazy" referrerpolicy="no-referrer-when-downgrade" src={`https://www.google.com/maps?q=${q}&hl=${c.lang}&z=10&output=embed`}></iframe>
+</Base>

@@ -1,0 +1,6 @@
+---
+import { ctx, tipIds } from '../i18n.js'; import P from '../components/pages/Tip.astro';
+export const getStaticPaths = () => tipIds().map((id) => ({ params: { id } }));
+const { id } = Astro.params;
+---
+<P c={ctx('ar', 'tip-' + id)} id={id} />
