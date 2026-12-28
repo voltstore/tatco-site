@@ -31,7 +31,7 @@ const sel = (name, def) => walls.flatMap((p) => p.thick.slice().reverse().map((t
       <p class="pv-n">{ai ? L.privAi : L.privMan} <button type="button" class="txt" data-change hidden>{L.change}</button>{ai && <button type="button" class="txt" data-read hidden>{L.read}</button>}</p>
       <details class="ot" data-other><summary>{L.ask.h}<Icon n="down" /></summary>
         <p class="su">{L.ask.t}</p>
-        <ol><li><b>{L.ask.s1}</b><textarea class="pr" data-prompt readonly rows="6" dir="auto" aria-label={L.ask.s1}>{L.prompt}</textarea><button type="button" class="btn ink" data-copy><Icon n="file" /><span>{L.ask.copy}</span></button></li>
+        <ol><li><b>{L.ask.s1}</b><textarea class="pr" data-prompt readonly rows="6" aria-label={L.ask.s1}>{L.prompt}</textarea><button type="button" class="btn ink" data-copy><Icon n="file" /><span>{L.ask.copy}</span></button></li>
           <li><b>{L.ask.s2}</b><p>{L.ask.s2t}</p></li>
           <li><b>{L.ask.s3}</b><textarea data-paste rows="5" dir="ltr" placeholder={L.ask.ph} aria-label={L.ask.s3} spellcheck="false"></textarea><button type="button" class="btn brand" data-take>{L.ask.take}</button><p class="nt" data-pnote role="status"></p></li></ol>
       </details>

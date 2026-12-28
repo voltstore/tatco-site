@@ -128,7 +128,7 @@ const reply = (t) => {
   t = t.slice(i, j + 1); for (const x of [t, t.replace(/\/\/[^\n"]*$/gm, '').replace(/،/g, ',').replace(/,\s*([}\]])/g, '$1')]) { try { return JSON.parse(x); } catch { /* try the tidied text */ } } return null;
 };
 const take = async () => {
-  if (!box.value.trim()) { tell(L.ask.empty, true); box.focus(); return; } const o = reply(box.value); if (!o || JSON.stringify(o) === JSON.stringify(reply(ask.value))) { tell(L.ask.bad, true); return; } // our own example is not an answer const j = clean({ is_plan: true, confidence: 'medium', ...o });
+  if (!box.value.trim()) { tell(L.ask.empty, true); box.focus(); return; } const o = reply(box.value); if (!o || JSON.stringify(o) === JSON.stringify(reply(ask.value))) { tell(L.ask.bad, true); return; } /* our own example is not an answer */ const j = clean({ is_plan: true, confidence: 'medium', ...o });
   if (!j.is_plan || !j.storeys || !j.internal_wall_m) { tell(L.ask.few, true); return; } $('[data-other]').querySelectorAll('.bad').forEach((x) => x.classList.remove('bad')); await apply(j); tell(L.ask.done);
 };
 $('[data-take]').addEventListener('click', take); box.addEventListener('paste', () => setTimeout(() => reply(box.value) && take(), 60));
