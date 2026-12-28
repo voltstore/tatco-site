@@ -3,7 +3,7 @@
 const NUM = { type: 'number' }, obj = (p) => ({ type: 'object', properties: p, required: Object.keys(p) }), list = (items) => ({ type: 'array', items }), BOX = { w: NUM, l: NUM, n: NUM };
 const FIELDS = {
   is_plan: { type: 'boolean' }, confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
-  storeys: list(obj({ name: { type: 'string' }, count: NUM, external_wall_m: NUM, area_m2: NUM, rooms: list(obj({ name: { type: 'string' }, ...BOX })), voids: list(obj(BOX)), windows: NUM, internal_doors: NUM, external_doors: NUM })),
+  storeys: list(obj({ name: { type: 'string' }, count: NUM, length_m: NUM, width_m: NUM, external_wall_m: NUM, area_m2: NUM, rooms: list(obj({ name: { type: 'string' }, ...BOX })), windows: NUM, internal_doors: NUM, external_doors: NUM })),
   roof_rooms: list(obj(BOX)), clear_height_m: NUM, storey_height_m: NUM, parapet_m: NUM, fence_m: NUM, external_wall_cm: NUM, internal_wall_cm: NUM,
   assumptions: list({ type: 'string' }),
 };
@@ -13,9 +13,8 @@ const SCHEMA = obj(FIELDS);
 const prompt = (lang, text) => `You read architectural plans in Saudi Arabia. The images are sheets of one building project. Copy the sizes a block take-off needs. Do not add up lengths and do not check totals: a program does that afterwards.
 is_plan: false if the images are not an architectural plan. Then use 0 and empty lists for the rest.
 storeys: one entry for each different floor layout, never the roof. If the ground floor and the typical floor have the same rooms, give one entry only. count is how many storeys of the building the entry stands for. Every value below is for ONE storey:
-- external_wall_m: perimeter of the outer walls. area_m2: overall outside length x width of the storey.
-- rooms: every enclosed space, taken from the written table or labels first: bedrooms, bathrooms, dressing rooms, kitchens, living rooms, corridors, entrances, lobby. w and l are the clear size in metres. n is how many spaces of that size are on the storey: with two mirrored flats and a table for one flat, n is 2.
-- voids: stairwell, lift and light shaft, which have no slab. Do not repeat them in rooms.
+- length_m, width_m: overall outside size of the storey. external_wall_m, area_m2: perimeter and area, only if the outline is not a plain rectangle, otherwise 0.
+- rooms: every enclosed space, taken from the written table or labels first: bedrooms, bathrooms, dressing rooms, kitchens, living rooms, corridors, entrances, the shared lobby, and also the stairwell, lift and light shaft. name is the name on the drawing. w and l are the clear size in metres. n is how many spaces of that size are on the storey: with two mirrored flats and a table for one flat, n is 2.
 - windows, internal_doors, external_doors: how many there are on the storey.
 roof_rooms: outside size of each room that stands on the roof, such as the stair house and lift room.
 clear_height_m: floor to underside of slab. storey_height_m: floor to floor. parapet_m: height of the roof parapet. fence_m: length of the boundary wall, only if it is to be built. external_wall_cm, internal_wall_cm: thickness, if written.
@@ -49,11 +48,14 @@ const workers = async (env, images, lang, text) => {
 // Rooms should fill about 88% of a storey. When they fill far less or more, some were missed or counted twice, and the perimeters are scaled to fit.
 const num = (v, max) => { v = Number(v); return Number.isFinite(v) && v > 0 && v <= max ? v : 0; }, r1 = (v) => Math.round(v * 10) / 10, r2 = (v) => Math.round(v * 100) / 100, few = (v, d, max) => Math.min(max, Math.max(d, Math.round(num(v, max)) || d));
 const boxes = (a, t) => (Array.isArray(a) ? a : []).slice(0, 200).reduce((s, r) => { const w = num(r?.w, 100), l = num(r?.l, 100), k = few(r?.n, 1, 200); return w && l ? { p: s.p + k * 2 * (w + l + 2 * t), a: s.a + k * w * l } : s; }, { p: 0, a: 0 });
+const VOID = /درج|سلم|سلالم|مصعد|منور|stair|lift|elevator|shaft|void/i;
 export const clean = (o) => {
   const out = { is_plan: o?.is_plan === true, confidence: ['high', 'medium', 'low'].includes(o?.confidence) ? o.confidence : 'low', assumptions: (Array.isArray(o?.assumptions) ? o.assumptions : []).filter((x) => typeof x === 'string' && x.trim()).slice(0, 3).map((x) => x.replace(/https?:\/\/\S+/g, '').slice(0, 220)) };
   const cm = (v) => ([10, 15, 20, 25, 30].includes(Math.round(v)) ? Math.round(v) : 0), ti = cm(o?.internal_wall_cm), t = (ti || 15) / 100, sum = { storeys: 0, external_wall_m: 0, internal_wall_m: 0, external_openings_m2: 0, internal_openings_m2: 0, roof_m2: 0, voids_m2: 0 };
   for (const s of (Array.isArray(o?.storeys) ? o.storeys : []).slice(0, 12)) {
-    const n = few(s?.count, 1, 60), ext = num(s?.external_wall_m, 3000), R = boxes(s?.rooms, t), V = boxes(s?.voids, t), area = num(s?.area_m2, 30000) || (R.a + V.a) / 0.88; if (!area) continue;
+    const n = few(s?.count, 1, 60), L = num(s?.length_m, 300), W = num(s?.width_m, 300), all = Array.isArray(s?.rooms) ? s.rooms : [], open = (q) => VOID.test(String(q?.name)), R = boxes(all.filter((q) => !open(q)), t), V = boxes(all.filter(open), t), area = num(s?.area_m2, 30000) || L * W || (R.a + V.a) / 0.88; if (!area) continue;
+    // no outline is shorter than the square of the same area, and a plain rectangle is worked out here
+    const ext = Math.max(num(s?.external_wall_m, 3000), 2 * (L + W), 4 * Math.sqrt(area));
     const full = (R.a + V.a) / area, k = full && (full < 0.8 || full > 1) ? 0.88 / full : 1; if (k !== 1) out.filled = true;
     const int = Math.max(0, ((R.p + V.p) * k - ext) / 2);
     sum.storeys += n; sum.external_wall_m += n * ext; sum.internal_wall_m += n * int; sum.external_openings_m2 += n * (few(s?.windows, 0, 500) * 1.6 + few(s?.external_doors, 0, 50) * 2.5); sum.internal_openings_m2 += n * few(s?.internal_doors, 0, 500) * 2; sum.roof_m2 += n * area; sum.voids_m2 += n * Math.min(area * 0.4, V.a);

@@ -1,4 +1,5 @@
 // Plan page: open a drawing, read it with AI when the service is set, or trace the walls by hand, then work out materials.
+import { measure } from './walls.js';
 const D = JSON.parse(document.getElementById('plan-data').textContent), L = D.L, root = document.querySelector('[data-plan]');
 const $ = (s, r = root) => r.querySelector(s), $$ = (s, r = root) => [...r.querySelectorAll(s)], nf = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
 const form = $('.pl-f'), view = $('[data-view]'), move = $('[data-move]'), img = $('[data-img]'), ink = $('[data-ink]'), hint = $('[data-hint]'), lenBox = $('[data-len]'), endB = $('[data-end]'), file = $('input[type=file]');
@@ -41,6 +42,9 @@ const page = (c) => ({ src: c.toDataURL('image/jpeg', 0.84), w: c.width, h: c.he
 const words = async (p) => {
   const rows = new Map(); let big = [0, '']; (await p.getTextContent()).items.forEach((i) => { if (!i.str) return; const [a, b, , , x, y] = i.transform, h = Math.hypot(a, b) || 1; if (Math.abs(b) > Math.abs(a) && !/\d/.test(i.str)) return; const k = Math.round(y / 2), r = rows.get(k) || rows.set(k, []).get(k); if (!r.some((q) => q.s === i.str && Math.abs(q.x - x) < h * 0.1)) r.push({ x, w: i.width, h, s: i.str }); });
   const out = [...rows.values()].map((r) => { r.sort((a, b) => a.x - b.x); const ar = r.some((q) => /[\u0600-\u06ff\ufb50-\ufeff]/.test(q.s)); let t = ''; r.forEach((q, i) => { const g = i && q.x - r[i - 1].x - r[i - 1].w > q.h * 0.18 ? (q.x - r[i - 1].x - r[i - 1].w > q.h * 1.2 ? ' | ' : ' ') : ''; t = ar ? q.s + g + t : t + g + q.s; }); if (ar) t = t.replace(/[()]/g, (q) => (q === '(' ? ')' : '(')); t = t.normalize('NFKC').replace(/ {2,}/g, ' ').trim(); const h = Math.max(...r.map((q) => q.h)); if (h > big[0] && t.length > 3) big = [h, t]; return t; }).filter(Boolean);
+  // some programs store Arabic back to front: a word can end in "ال" reversed or start with ة only then
+  const bad = (out.join(' ').match(/(^|[\s\d.])ة[\u0621-\u064a]|[\u0621-\u064a]لا(?=$|[\s:|])/g) || []).length, fine = (out.join(' ').match(/(^|\s)ال[\u0621-\u064a]|[\u0621-\u064a]ة(?=$|[\s:|])/g) || []).length;
+  if (bad > fine) { const back = (x) => x.replace(/[\u0621-\u0652]+(?: +[\u0621-\u0652]+)*/g, (q) => [...q].reverse().join('')); out.forEach((l, i) => (out[i] = back(l))); big[1] = back(big[1]); }
   const t = out.join('\n'), rooms = (t.match(/غرف|نوم|مجلس|مطبخ|حمام|صالة|مدخل|bed|kitchen|bath|majlis|living|hall/gi) || []).length; return { t, big: big[1], rank: Math.min(rooms, 8) + (/سطح|roof/i.test(big[1]) ? 3 : 0) + (/مسقط|دور|floor|plan/i.test(big[1]) ? 6 : 0) - (/واجه|قطاع|موقع عام|الموقع|elevation|section|site/i.test(big[1]) ? 12 : 0) };
 };
 const fromPdf = async (f) => {
@@ -92,15 +96,21 @@ $$('[data-mode]').forEach((b) => b.addEventListener('click', () => set(b.dataset
 new ResizeObserver(() => { if (pages.length) { fit(); draw(); } }).observe(view);
 
 // ---------- reading with AI
+// the walls as drawn, from the sheets that show a full floor
+const onDrawing = async (area) => {
+  if (!(area > 0)) return null; const got = []; for (const p of pages) { try { const c = document.createElement('canvas'); c.width = p.w; c.height = p.h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(await load(p.src), 0, 0); const r = measure(x, p.w, p.h, area); c.width = 0; if (r) got.push(r); } catch (e) { console.warn(e); } }
+  if (!got.length) return null; const top = Math.max(...got.map((r) => r.len)), full = got.filter((r) => r.len > top * 0.6); return { len: full.reduce((s, r) => s + r.len, 0) / full.length, cm: full.find((r) => r.len === top).cm };
+};
 const read = async () => {
   if (busy || !pages.length) return; const say = $('[data-reading]'); let i = 0, good = false; status(''); view.classList.add('on'); say.hidden = false; say.textContent = L.reading[0]; const tm = setInterval(() => (say.textContent = L.reading[++i % L.reading.length]), 3200); busy = new AbortController(); const cut = setTimeout(() => busy?.abort(), 240000); $('[data-read]').textContent = L.again;
   try {
     const r = await fetch(D.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: D.lang, images: pages.map((p) => p.src.split(',')[1]), text: text.slice(0, 15000) }), signal: busy.signal }), j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error === 'daily' ? 'daily' : r.status === 429 || r.status === 503 ? 'busy' : 'net'); if (!j.is_plan) { status(L.notPlan, [], true); return; }
     // the reader gives totals for the whole building; the form holds one storey and the number of storeys
-    const n = Math.max(1, j.storeys || 1), q = (v) => +(v / n).toFixed(2), F = { ext: q(j.external_wall_m), int: q(j.internal_wall_m), oe: q(j.external_openings_m2), oi: q(j.internal_openings_m2), roof: q(j.roof_m2), void: q(j.voids_m2), top: j.rooftop_wall_m, ph: j.parapet_m, fence: j.fence_m, ht: j.clear_height_m }, own = [];
+    const n = Math.max(1, j.storeys || 1), plan = j.storeys ? await onDrawing(j.roof_m2 / n) : null, room = j.internal_wall_m / n, drawn = plan && plan.len > room * 1.03 && plan.len < Math.max(room * 1.9, j.roof_m2 / n * 0.75); if (drawn) j.internal_wall_m = plan.len * n; if (plan && !j.internal_wall_cm && [10, 15, 20].includes(plan.cm)) j.internal_wall_cm = plan.cm;
+    const q = (v) => +(v / n).toFixed(2), F = { ext: q(j.external_wall_m), int: q(j.internal_wall_m), oe: q(j.external_openings_m2), oi: q(j.internal_openings_m2), roof: q(j.roof_m2), void: q(j.voids_m2), top: j.rooftop_wall_m, ph: j.parapet_m, fence: j.fence_m, ht: j.clear_height_m }, own = [];
     Object.entries(F).forEach(([k, v]) => { if (v > 0) { form.elements[k].value = v; form.elements[k].dataset.m = ''; } }); form.elements.n.value = n; if (!j.storeys) form.elements.ph.value = 0; if (F.roof || F.fence || F.top) $('details').open = true;
     if (j.internal_wall_cm) { const s = form.elements.intB, o = [...s.options], hit = o.find((x) => x.value === `red-${j.internal_wall_cm}0`) || o.find((x) => x.value.endsWith(`|${j.internal_wall_cm}`)); if (hit) { s.value = hit.value; own.push(fill(L.nThick, { t: j.internal_wall_cm })); } } else own.push(L.nThin);
-    if (!j.parapet_m && val('ph')) own.push(fill(L.nPar, { h: val('ph') })); if (!j.rooftop_wall_m) own.push(L.nTop); if (j.filled) own.push(L.nFill);
+    if (!j.parapet_m && val('ph')) own.push(fill(L.nPar, { h: val('ph') })); if (!j.rooftop_wall_m) own.push(L.nTop); if (drawn) own.push(L.nDrawn); else if (j.filled) own.push(L.nFill);
     calc(); good = true; status(L.ok[j.confidence] || L.ok.low, [...own, ...(j.assumptions || [])], j.confidence === 'low'); $('.pl-r').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   } catch (e) { status(e.message === 'daily' ? L.errDay : e.message === 'busy' ? L.errBusy : L.errNet, [], true); } finally { clearInterval(tm); clearTimeout(cut); busy = null; view.classList.remove('on'); say.hidden = true; set(good || pg().mpp ? 'pan' : 'scale', good || pg().mpp ? '' : L.hint.start); }
 };
