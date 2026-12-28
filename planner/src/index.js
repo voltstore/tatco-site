@@ -32,11 +32,13 @@ const gemini = async (env, images, lang, text) => {
   if (!r.ok) throw Object.assign(new Error(`gemini ${r.status} ${(await r.text()).slice(0, 300)}`), { status: r.status });
   const j = await r.json(); return JSON.parse((j.candidates?.[0]?.content?.parts || []).filter((p) => p.text && !p.thought).map((p) => p.text).join(''));
 };
+// Claude wants every object in the schema closed
+const closed = (x) => (Array.isArray(x) ? x.map(closed) : x && typeof x === 'object' ? { ...Object.fromEntries(Object.entries(x).map(([k, v]) => [k, closed(v)])), ...(x.type === 'object' ? { additionalProperties: false } : {}) } : x);
 const claude = async (env, images, lang, text) => {
-  const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' }, signal: AbortSignal.timeout(90000),
-    body: JSON.stringify({ model: env.ANTHROPIC_MODEL || 'claude-sonnet-5-6', max_tokens: 12000, tools: [{ name: 'report_takeoff', description: 'Report the take-off.', input_schema: SCHEMA }], messages: [{ role: 'user', content: [...images.map((data) => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } })), { type: 'text', text: `${prompt(lang, text)}\nWhen you finish, call report_takeoff once.` }] }] }) });
+  const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' }, signal: AbortSignal.timeout(100000),
+    body: JSON.stringify({ model: env.ANTHROPIC_MODEL || 'claude-haiku-5-5', max_tokens: 12000, output_config: { format: { type: 'json_schema', schema: closed(SCHEMA) } }, messages: [{ role: 'user', content: [...images.map((data) => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } })), { type: 'text', text: prompt(lang, text) }] }] }) });
   if (!r.ok) throw Object.assign(new Error(`claude ${r.status} ${(await r.text()).slice(0, 300)}`), { status: r.status });
-  const j = await r.json(), t = j.content.find((c) => c.type === 'tool_use'); if (!t) throw new Error('claude gave no result'); return t.input;
+  const j = await r.json(); console.log(JSON.stringify({ claude: j.usage })); return parse(j.content.filter((c) => c.type === 'text').map((c) => c.text).join(''));
 };
 // Cloudflare's own model: needs no key, only the AI binding
 const parse = (t) => { if (t && typeof t === 'object') return t; const x = String(t || '').replace(/<think>[\s\S]*?<\/think>/g, ''), i = x.indexOf('{'), j = x.lastIndexOf('}'); return JSON.parse(x.slice(i, j + 1)); };
@@ -48,6 +50,14 @@ const workers = async (env, images, lang, text) => {
 const ORIGINS = 'https://voltstore.github.io,https://tatco1.com,https://www.tatco1.com';
 // used when the rate limit binding is not set
 const hits = new Map(), calm = (ip) => { const t = Date.now(), h = (hits.get(ip) || []).filter((x) => t - x < 60000); h.push(t); if (hits.size > 5000) hits.clear(); hits.set(ip, h); return h.length <= 6; };
+// The free Cloudflare model reads first. Claude steps in when that one fails, has used up its day, or could not size every room.
+let day = '', paid = 0;
+const readPlan = async (env, ...a) => {
+  const free = env.AI ? workers : env.GEMINI_API_KEY ? gemini : null, room = () => { const d = new Date().toISOString().slice(0, 10); if (d !== day) { day = d; paid = 0; } return env.ANTHROPIC_API_KEY && paid < (Number(env.CLAUDE_DAILY) || 100); };
+  let first = null, err = null; if (free) { try { first = clean(await free(env, ...a)); } catch (e) { err = e; console.error(e.message); } }
+  if (first && !(first.is_plan && (first.confidence === 'low' || first.filled))) return first; if (!room()) { if (first) return first; throw err || new Error('no reader'); }
+  try { paid++; const c = clean(await claude(env, ...a)); return first && (!c.is_plan || c.confidence === 'low' || c.filled) ? first : c; } catch (e) { console.error(e.message); if (first) return first; throw err || e; }
+};
 const BUSY = (e) => [429, 503, 529].includes(e.status) || /neuron|capacity|limit/i.test(e.message);
 
 export default {
@@ -55,7 +65,7 @@ export default {
     const origin = req.headers.get('origin') || '', allowed = (env.ALLOWED_ORIGINS || ORIGINS).split(',').map((x) => x.trim()).filter(Boolean), ok = allowed.includes(origin);
     const head = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', vary: 'origin', ...(ok ? { 'access-control-allow-origin': origin, 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'POST', 'access-control-max-age': '86400' } : {}) }, say = (b, status = 200) => new Response(JSON.stringify(b), { status, headers: head });
     if (req.method === 'OPTIONS') return new Response(null, { status: ok ? 204 : 403, headers: head });
-    if (req.method === 'GET') return say({ service: 'tatco plan reader', ready: !!(env.GEMINI_API_KEY || env.ANTHROPIC_API_KEY || env.AI) });
+    if (req.method === 'GET') return say({ service: 'tatco plan reader', ready: !!(env.GEMINI_API_KEY || env.ANTHROPIC_API_KEY || env.AI), claude: !!env.ANTHROPIC_API_KEY });
     if (req.method !== 'POST') return say({ error: 'method' }, 405);
     if (!ok) return say({ error: 'origin' }, 403);
     const ip = req.headers.get('cf-connecting-ip') || 'x'; if (env.LIMIT ? !(await env.LIMIT.limit({ key: ip })).success : !calm(ip)) return say({ error: 'busy' }, 429);
@@ -63,6 +73,6 @@ export default {
     let b; try { b = await req.json(); } catch { return say({ error: 'body' }, 400); }
     const images = b?.images; if (!Array.isArray(images) || !images.length || images.length > 4 || images.some((x) => typeof x !== 'string' || !x.startsWith('/9j/') || x.length > 6e6)) return say({ error: 'images' }, 400);
     if (!env.GEMINI_API_KEY && !env.ANTHROPIC_API_KEY && !env.AI) return say({ error: 'no key' }, 503);
-    try { return say(clean(await (env.GEMINI_API_KEY ? gemini : env.ANTHROPIC_API_KEY ? claude : workers)(env, images, b.lang === 'en' ? 'en' : 'ar', typeof b.text === 'string' ? b.text.slice(0, 16000) : ''))); } catch (e) { console.error(e.message); return say({ error: /neuron|allocat/i.test(e.message) ? 'daily' : BUSY(e) ? 'busy' : 'read' }, BUSY(e) ? 503 : 502); }
+    try { return say(await readPlan(env, images, b.lang === 'en' ? 'en' : 'ar', typeof b.text === 'string' ? b.text.slice(0, 16000) : '')); } catch (e) { console.error(e.message); return say({ error: /neuron|allocat/i.test(e.message) ? 'daily' : BUSY(e) ? 'busy' : 'read' }, BUSY(e) ? 503 : 502); }
   },
 };
