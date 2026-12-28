@@ -48,7 +48,7 @@ const fromPdf = async (f) => {
   const task = lib.getDocument({ data: await f.arrayBuffer(), isEvalSupported: false }), doc = await task.promise, out = [], N = Math.min(24, doc.numPages), info = [];
   for (let i = 1; i <= N; i++) info.push({ i, ...(await words(await doc.getPage(i)).catch(() => ({ t: '', big: '', rank: 0 }))) });
   // up to four sheets are shown, floor plans first; the text of the others still goes to the reader
-  const keep = N <= 4 ? info : [...info].sort((a, b) => b.rank - a.rank || a.i - b.i).slice(0, 4).sort((a, b) => a.i - b.i);
+  const plans = info.filter((p) => p.rank >= 0), pool = N > 4 && plans.length ? plans : info, keep = pool.length <= 4 ? pool : [...pool].sort((a, b) => b.rank - a.rank || a.i - b.i).slice(0, 4).sort((a, b) => a.i - b.i);
   for (const { i } of keep) { const p = await doc.getPage(i), v = p.getViewport({ scale: 1 }), s = 2400 / Math.max(v.width, v.height), vp = p.getViewport({ scale: s }), c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height); await p.render({ canvas: c, canvasContext: c.getContext('2d'), viewport: vp, background: '#fff' }).promise; out.push({ ...page(c), no: i }); c.width = 0; }
   const seen = new Set(); text += info.map((p) => `[${p.i}] ${p.t.split('\n').filter((l) => !seen.has(l) && (l.length < 9 || seen.add(l))).join('\n')}`).join('\n\n'); task.destroy(); return out;
 };
@@ -100,7 +100,7 @@ const read = async () => {
     const n = Math.max(1, j.storeys || 1), q = (v) => +(v / n).toFixed(2), F = { ext: q(j.external_wall_m), int: q(j.internal_wall_m), oe: q(j.external_openings_m2), oi: q(j.internal_openings_m2), roof: q(j.roof_m2), void: q(j.voids_m2), top: j.rooftop_wall_m, ph: j.parapet_m, fence: j.fence_m, ht: j.clear_height_m }, own = [];
     Object.entries(F).forEach(([k, v]) => { if (v > 0) { form.elements[k].value = v; form.elements[k].dataset.m = ''; } }); form.elements.n.value = n; if (!j.storeys) form.elements.ph.value = 0; if (F.roof || F.fence || F.top) $('details').open = true;
     if (j.internal_wall_cm) { const s = form.elements.intB, o = [...s.options], hit = o.find((x) => x.value === `red-${j.internal_wall_cm}0`) || o.find((x) => x.value.endsWith(`|${j.internal_wall_cm}`)); if (hit) { s.value = hit.value; own.push(fill(L.nThick, { t: j.internal_wall_cm })); } } else own.push(L.nThin);
-    if (!j.parapet_m && val('ph')) own.push(fill(L.nPar, { h: val('ph') })); if (!j.rooftop_wall_m) own.push(L.nTop); if (j.wide) own.push(L.nWide);
+    if (!j.parapet_m && val('ph')) own.push(fill(L.nPar, { h: val('ph') })); if (!j.rooftop_wall_m) own.push(L.nTop); if (j.filled) own.push(L.nFill);
     calc(); good = true; status(L.ok[j.confidence] || L.ok.low, [...own, ...(j.assumptions || [])], j.confidence === 'low'); $('.pl-r').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   } catch (e) { status(e.message === 'daily' ? L.errDay : e.message === 'busy' ? L.errBusy : L.errNet, [], true); } finally { clearInterval(tm); clearTimeout(cut); busy = null; view.classList.remove('on'); say.hidden = true; set(good || pg().mpp ? 'pan' : 'scale', good || pg().mpp ? '' : L.hint.start); }
 };
