@@ -14,7 +14,7 @@ for (const file of walk(dist)) {
     writeFileSync(file, s.replaceAll('"/assets/', `"${prefix}assets/`).replaceAll("'/assets/", `'${prefix}assets/`));
   } else if (rel.startsWith('assets/') && file.endsWith('.js')) {
     // Vite's preload helper prefixes "/" to "assets/x.js"; resolve it next to this module instead
-    writeFileSync(file, readFileSync(file, 'utf8').replaceAll('return`/`+e}', 'return new URL(`../`+e,import.meta.url).href}'));
+    writeFileSync(file, readFileSync(file, 'utf8').replaceAll('return`/`+e}', 'return new URL(`../`+e,import.meta.url).href}').replace(/(["'`])\/assets\/([\w.@-]+)\1/g, 'new URL(`./$2`,import.meta.url).href'));
   } else if (rel.startsWith('assets/') && file.endsWith('.css')) {
     writeFileSync(file, readFileSync(file, 'utf8').replaceAll('url(/assets/', 'url(./').replaceAll('url(/uploads/', 'url(../uploads/'));
   }

@@ -7,5 +7,6 @@ const mm = { 'red-100': [100, 400, 200], 'red-150': [150, 400, 200], hourdi: [40
   <canvas tabindex="0" role="img" aria-label={`${p.name}. ${T.dragHint}`}></canvas>
   <svg class="vdims" aria-hidden="true"><path /></svg>{mm.map((x) => <span class="vd" dir="ltr">{x}</span>)}
   <div class="vset" role="group">{[['one', T.set.one], ['laid', T.set[mode]], ['pallet', T.set.pallet]].filter(([k]) => !(k === 'pallet' && ['white', 'curb'].includes(p.model))).map(([k, l], i) => <button data-set={k} aria-pressed={i === 0 ? 'true' : 'false'}>{l}</button>)}</div>
+  <button class="v3d btn ink" type="button"><Icon n="turn" /><span>{T.load3d}</span></button>
   <p class="vhint"><Icon n="turn" s={18} />{T.dragHint}</p>
 </div>

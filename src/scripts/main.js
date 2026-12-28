@@ -2,6 +2,7 @@ const D = JSON.parse(document.getElementById('data').textContent), T = D.T, P = 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const nf = new Intl.NumberFormat('en-US'), esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const store = { get() { try { return JSON.parse(localStorage.getItem('tatco-request') || '{}'); } catch { return {}; } }, set(v) { try { localStorage.setItem('tatco-request', JSON.stringify(v)); } catch { /* private mode */ } } };
+const th = (u) => u.replace('uploads/', 'uploads/_s/').replace(/\.\w+$/, '-480.webp');
 const wa = (m) => `https://wa.me/${D.num}?text=${encodeURIComponent(m)}`;
 
 // ---------- quote request
@@ -10,7 +11,7 @@ const lines = () => Object.entries(req).map(([k, q]) => `- ${P[k].n} (${P[k].s})
 const renderReq = () => {
   const ks = Object.keys(req);
   $$('[data-count]').forEach((b) => { b.textContent = ks.length; b.hidden = !ks.length; });
-  $$('.bl').forEach((ul) => { ul.innerHTML = ks.map((k) => `<li><img src="${P[k].i}" alt=""><div><b>${esc(P[k].n)}</b><span>${esc(P[k].s)}</span></div><input type="number" min="0" inputmode="numeric" value="${req[k] || ''}" data-q="${k}" placeholder="${T.qty}" aria-label="${T.qty}"><button class="ic" data-rm="${k}" aria-label="${T.remove}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></li>`).join(''); });
+  $$('.bl').forEach((ul) => { ul.innerHTML = ks.map((k) => `<li><img src="${th(P[k].i)}" alt=""><div><b>${esc(P[k].n)}</b><span>${esc(P[k].s)}</span></div><input type="number" min="0" inputmode="numeric" value="${req[k] || ''}" data-q="${k}" placeholder="${T.qty}" aria-label="${T.qty}"><button class="ic" data-rm="${k}" aria-label="${T.remove}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></li>`).join(''); });
   $$('.basket .em').forEach((e) => (e.hidden = ks.length > 0)); $$('.basket [data-send]').forEach((e) => (e.hidden = !ks.length)); $$('.qf-sel').forEach((e) => (e.hidden = !ks.length));
   $$('[data-add]:not([data-qtyfrom])').forEach((b) => b.classList.toggle('on', b.dataset.add in req));
   store.set(req);
@@ -31,7 +32,7 @@ document.addEventListener('click', (e) => {
 });
 const norm = (s) => s.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[ًٌٍَُِّْ]/g, '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
 const match = (hay, q) => { const h = norm(hay); return norm(q).split(/\s+/).filter(Boolean).every((w) => (/^\d+$/.test(w) ? new RegExp(`(^|\\D)${w}(\\D|$)`).test(h) : h.includes(w))); };
-const find = (q) => { const r = Object.values(P).filter((p) => match(`${p.n} ${p.c} ${p.s} ${p.use}`, q)); $('.sr').innerHTML = r.length ? r.map((p) => `<a href="${p.u}"><img src="${p.i}" alt=""><b>${esc(p.n)}</b><span>${esc(p.s)}</span></a>`).join('') : `<p>${esc(T.noResults)}</p>`; };
+const find = (q) => { const r = Object.values(P).filter((p) => match(`${p.n} ${p.c} ${p.s} ${p.use}`, q)); $('.sr').innerHTML = r.length ? r.map((p) => `<a href="${p.u}"><img src="${th(p.i)}" alt=""><b>${esc(p.n)}</b><span>${esc(p.s)}</span></a>`).join('') : `<p>${esc(T.noResults)}</p>`; };
 $('#search input')?.addEventListener('input', (e) => find(e.target.value));
 
 // ---------- photo viewer
@@ -50,11 +51,11 @@ if (cat) {
   const run = () => { let n = 0; cards.forEach((c) => { const ok = (!type || c.dataset.cat === type) && (!sel.value || c.dataset.thick.split(' ').includes(sel.value)) && match(c.dataset.find, si.value); c.hidden = !ok; n += ok; }); chips.forEach((b) => b.setAttribute('aria-pressed', b.dataset.type === type)); $('[data-n]', cat).textContent = n; $('.none', cat).hidden = n > 0; $('[data-clear]', cat).hidden = !(type || sel.value || si.value); };
   chips.forEach((b) => b.addEventListener('click', () => { type = b.dataset.type; run(); })); si.addEventListener('input', run); sel.addEventListener('change', run); $('[data-clear]', cat).addEventListener('click', () => { type = si.value = sel.value = ''; run(); }); run();
   const on = $(`[data-type="${type}"]`, cat); if (type && on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
-  const bar = $('.cmpbar'); cat.addEventListener('change', (e) => { if (!e.target.dataset.cmp) return; const l = $$('[data-cmp]:checked', cat); if (l.length > 3) e.target.checked = false; const c = $$('[data-cmp]:checked', cat); bar.hidden = !c.length; $('ul', bar).innerHTML = c.map((x) => `<li><img src="${P[x.dataset.cmp].i}" alt=""><span>${esc(P[x.dataset.cmp].n)}</span></li>`).join(''); $('button', bar).disabled = c.length < 2; });
+  const bar = $('.cmpbar'); cat.addEventListener('change', (e) => { if (!e.target.dataset.cmp) return; const l = $$('[data-cmp]:checked', cat); if (l.length > 3) e.target.checked = false; const c = $$('[data-cmp]:checked', cat); bar.hidden = !c.length; $('ul', bar).innerHTML = c.map((x) => `<li><img src="${th(P[x.dataset.cmp].i)}" alt=""><span>${esc(P[x.dataset.cmp].n)}</span></li>`).join(''); $('button', bar).disabled = c.length < 2; });
 }
 function table() {
   const k = $$('[data-cmp]:checked').map((x) => x.dataset.cmp); const keys = [...new Set(k.flatMap((x) => P[x].specs.map((s) => s[0])))]; const row = (h, f) => `<tr><th scope="row">${esc(h)}</th>${k.map((x) => `<td>${esc(f(P[x]) || T.onQuote)}</td>`).join('')}</tr>`;
-  $('.cmpt').innerHTML = `<table><thead><tr><td></td>${k.map((x) => `<th scope="col"><img src="${P[x].i}" alt=""><a href="${P[x].u}">${esc(P[x].n)}</a></th>`).join('')}</tr></thead><tbody>${row(T.category, (p) => p.c)}${row(T.size, (p) => p.s)}${row(T.use, (p) => p.use)}${keys.map((h) => `<tr><th scope="row">${esc(h)}</th>${k.map((x) => `<td>${esc(P[x].specs.find((s) => s[0] === h)?.[1] || '—')}</td>`).join('')}</tr>`).join('')}${row(T.weight, (p) => p.w)}${row(T.pallet, (p) => p.pl)}${row(T.stockL, (p) => p.st)}<tr><th></th>${k.map((x) => `<td><button class="btn line" data-add="${x}">${T.add}</button></td>`).join('')}</tr></tbody></table>`; renderReq();
+  $('.cmpt').innerHTML = `<table><thead><tr><td></td>${k.map((x) => `<th scope="col"><img src="${th(P[x].i)}" alt=""><a href="${P[x].u}">${esc(P[x].n)}</a></th>`).join('')}</tr></thead><tbody>${row(T.category, (p) => p.c)}${row(T.size, (p) => p.s)}${row(T.use, (p) => p.use)}${keys.map((h) => `<tr><th scope="row">${esc(h)}</th>${k.map((x) => `<td>${esc(P[x].specs.find((s) => s[0] === h)?.[1] || '—')}</td>`).join('')}</tr>`).join('')}${row(T.weight, (p) => p.w)}${row(T.pallet, (p) => p.pl)}${row(T.stockL, (p) => p.st)}<tr><th></th>${k.map((x) => `<td><button class="btn line" data-add="${x}">${T.add}</button></td>`).join('')}</tr></tbody></table>`; renderReq();
 }
 
 // ---------- calculators
@@ -80,6 +81,8 @@ $$('[data-calc]').forEach((box) => {
 const tabs = $('[data-tabs]');
 if (tabs) { const bt = $$('[role=tab]', tabs); const pick = (k, foc) => { bt.forEach((b) => { const s = b.getAttribute('aria-controls') === k; b.setAttribute('aria-selected', s); b.tabIndex = s ? 0 : -1; if (s && foc) b.focus(); const p = document.getElementById(b.getAttribute('aria-controls')); p.hidden = !s; if (s) $('[data-calc]', p).run(); }); }; bt.forEach((b, i) => { b.addEventListener('click', () => pick(b.getAttribute('aria-controls'))); b.addEventListener('keydown', (e) => { const d = { ArrowLeft: 1, ArrowRight: -1 }[e.key]; if (d) pick(bt[(i + d * (document.dir === 'rtl' ? 1 : -1) + bt.length) % bt.length].getAttribute('aria-controls'), true); }); }); const h = location.hash.slice(1); if (['wall', 'mortar', 'slab'].includes(h)) { pick(h); requestAnimationFrame(() => scrollTo(0, 0)); } }
 
+window.tatco = { add: (o) => { Object.entries(o).forEach(([k, q]) => { if (P[k] && q) req[k] = q; }); renderReq(); open('basket'); }, send: (m) => window.open(wa(m), '_blank', 'noopener') };
+
 // ---------- quote form
 $$('[data-quote]').forEach((f) => {
   const text = () => { const v = Object.fromEntries(new FormData(f)); return [T.greet, lines(), v.what?.trim(), '', `${T.name}: ${v.name.trim()}`, `${T.phone}: ${v.phone.trim()}`, v.city?.trim() && `${T.city}: ${v.city.trim()}`, v.notes?.trim() && `${T.notes}: ${v.notes.trim()}`].filter((x) => x !== undefined && x !== false && !(x === '' && 0)).join('\n').replace(/\n{3,}/g, '\n\n'); };
@@ -97,5 +100,11 @@ renderReq();
 
 // ---------- 3D, loaded only where it is used
 const gpu = (() => { try { const c = document.createElement('canvas'); return !!c.getContext('webgl2'); } catch { return false; } })();
-const hero = $('[data-hero]'); if (hero) { if (gpu) import('./hero3d.js').then((m) => m.mount(hero)).catch(() => hero.classList.add('flat')); else hero.classList.add('flat'); }
-$$('.viewer[data-model]').forEach((v) => { if (gpu) import('./viewer3d.js').then((m) => m.mountViewer(v)).catch(() => v.classList.add('flat')); else v.classList.add('flat'); });
+const hero = $('[data-hero]'); if (hero) { const flat = () => { hero.classList.add('flat'); const i = $('.poster img', hero); i.src = matchMedia('(max-width:759px)').matches ? i.dataset.m : i.dataset.d; }; if (gpu) import('./yard.js').then((m) => m.mount(hero)).catch((e) => { console.warn(e); flat(); }); else flat(); }
+// the product model loads when it is asked for; on a computer it loads by itself once the page is idle
+$$('.viewer[data-model]').forEach((v) => {
+  if (!gpu) { v.classList.add('flat'); return; } const b = $('.v3d', v); let started; const net = navigator.connection || {};
+  const start = (set) => (started ||= (v.classList.add('busy'), b && (b.querySelector('span').textContent = T.loading3d), import('./viewer3d.js').then((m) => { m.mountViewer(v); v.classList.remove('busy'); if (set) $(`[data-set="${set}"]`, v).click(); }).catch(() => { v.classList.remove('busy'); v.classList.add('flat'); })));
+  b?.addEventListener('click', () => start()); $$('[data-set]', v).forEach((x) => x.addEventListener('click', () => start(x.dataset.set), { once: true }));
+  if (matchMedia('(hover:hover) and (min-width:1000px)').matches && !net.saveData) (window.requestIdleCallback || ((f) => setTimeout(f, 800)))(() => start(), { timeout: 2500 });
+});

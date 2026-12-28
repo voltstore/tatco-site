@@ -1,0 +1,16 @@
+name = "tatco-planner"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[observability]
+enabled = true
+
+[vars]
+ALLOWED_ORIGINS = "https://voltstore.github.io,https://tatco1.com,https://www.tatco1.com"
+GEMINI_MODEL = "gemini-flash-latest"
+
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "4107"
+simple = { limit = 6, period = 60 }

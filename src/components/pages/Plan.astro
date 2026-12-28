@@ -1,0 +1,51 @@
+---
+import Base from '../../layouts/Base.astro'; import Icon from '../Icon.astro';
+const { c } = Astro.props; const T = c.T, L = T.plan, ai = !!c.ai;
+const walls = c.products.filter((p) => p.thick.length && ['wall'].includes(p.calc) || p.slug === 'white');
+const fig = [['ext', T.m, 0.1], ['int', T.m, 0.1], ['ht', T.m, 0.05, 3.2], ['n', '', 1, 1], ['oe', T.m2, 0.1], ['oi', T.m2, 0.1]], extra = [['roof', T.m2, 1], ['fence', T.m, 0.1], ['fh', T.m, 0.1, 3]];
+const blocks = Object.fromEntries(walls.map((p) => [p.slug, { n: p.name, t: p.thick }]));
+const data = { url: c.ai || '', lang: c.lang, L, m: T.m, m2: T.m2, blocks, hourdi: c.products.find((p) => p.slug === 'hourdi')?.name };
+const sel = (name, def) => walls.flatMap((p) => p.thick.slice().reverse().map((t) => ({ v: `${p.slug}|${t}`, l: p.thick.length > 1 ? `${p.name} ${t} ${T.cm}` : p.name, d: name + p.slug === name + def[0] && t === def[1] })));
+---
+<Base c={c} title={L.h} desc={ai ? L.pAi : L.pMan} active="plan">
+  <div class="ph wrap"><h1>{L.h}</h1><p>{ai ? L.pAi : L.pMan}</p></div>
+  <section class="pl wrap" data-plan>
+    <div class="pl-b">
+      <div class="bd" data-board>
+        <div class="dz" data-drop>
+          <svg class="gh" viewBox="0 0 420 320" aria-hidden="true"><path d="M40 40h340v240H40zM40 150h150M190 40v150M190 190h190M280 190v90M190 230v50" /></svg>
+          <b>{L.drop}</b><span>{L.types}</span>
+          <div><button class="btn brand" data-pick type="button"><Icon n="file" />{L.pick}</button><button class="btn line" data-demo type="button">{L.demo}</button></div>
+          <input type="file" accept="application/pdf,image/png,image/jpeg,image/webp,.pdf" hidden multiple />
+        </div>
+        <div class="vw" data-view hidden><div class="mv" data-move><img alt="" data-img draggable="false" /><svg data-ink aria-hidden="true"></svg></div><i class="scan" aria-hidden="true"></i><p class="rd" role="status" data-reading hidden></p></div>
+      </div>
+      <div class="tb" data-tools hidden>
+        <div class="tl-m" role="group" aria-label={L.tools.scale}>{Object.entries(L.tools).map(([k, l]) => <button type="button" data-mode={k} aria-pressed="false">{l}</button>)}</div>
+        <div class="tl-a"><button type="button" data-end hidden>{L.end}</button><button type="button" data-undo>{L.undo}</button><button type="button" class="ic" data-zoom="1" aria-label={L.zin}><Icon n="plus" /></button><button type="button" class="ic" data-zoom="-1" aria-label={L.zout}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h14" /></svg></button></div>
+        <p class="hn"><span data-hint></span><label data-len hidden><input type="number" inputmode="decimal" min="0" step="0.01" aria-label={L.hint.len} /><i>{T.m}</i><button type="button" class="btn ink" data-use>{L.hint.use}</button></label></p>
+        <div class="pg-t" data-pages></div>
+      </div>
+      <div class="st-r" data-status hidden role="status"><p></p><ul></ul></div>
+      <p class="pv-n">{ai ? L.privAi : L.privMan} <button type="button" class="txt" data-change hidden>{L.change}</button>{ai && <button type="button" class="txt" data-read hidden>{L.read}</button>}</p>
+    </div>
+    <form class="pl-f" onsubmit="return false" novalidate>
+      <h2>{L.formH}</h2><p class="su">{L.formT}</p>
+      <div class="cf">{fig.map(([k, u, st, v]) => <label class="fld"><span>{L.f[k]}</span><b><input name={k} type="number" inputmode="decimal" min="0" step={st} value={v} placeholder="0" /><i>{u}</i></b></label>)}
+        <label class="fld wide"><span>{L.extB}</span><b><select name="extB">{sel('e', ['red-ins', '20']).map((o) => <option value={o.v} selected={o.d}>{o.l}</option>)}</select><Icon n="down" s={18} /></b></label>
+        <label class="fld wide"><span>{L.intB}</span><b><select name="intB">{sel('i', ['red-150', '15']).map((o) => <option value={o.v} selected={o.d}>{o.l}</option>)}</select><Icon n="down" s={18} /></b></label></div>
+      <p class="ck"><label><input type="checkbox" name="plIn" checked />{L.plIn}</label><label><input type="checkbox" name="plOut" checked />{L.plOut}</label></p>
+      <details><summary>{L.more}<Icon n="down" /></summary><div class="cf">{extra.map(([k, u, st, v]) => <label class="fld"><span>{L.f[k]}</span><b><input name={k} type="number" inputmode="decimal" min="0" step={st} value={v} placeholder="0" /><i>{u}</i></b></label>)}
+        <label class="fld wide"><span>{L.fenceB}</span><b><select name="fenceB">{sel('f', ['cement', '20']).map((o) => <option value={o.v} selected={o.d}>{o.l}</option>)}</select><Icon n="down" s={18} /></b></label></div></details>
+      <div class="ws"><label for="waste">{L.wasteH}<output data-w dir="ltr">15%</output></label><input id="waste" name="waste" type="range" min="10" max="25" step="1" value="15" /><p>{L.wasteT}</p></div>
+    </form>
+    <div class="pl-r" aria-live="polite">
+      <h2>{L.resH}</h2><p class="ept" data-empty>{L.empty}</p>
+      <div data-res hidden><p class="big"><strong data-bags>0</strong><span>{L.bags}<small>{L.bagsS}</small></span></p><ul data-rows></ul>
+        <div class="ra"><button type="button" class="btn brand" data-addall>{L.add}</button><button type="button" class="btn wl" data-wa><Icon n="wa" />{L.send}</button></div></div>
+      <p class="nb">{L.note}</p>
+    </div>
+  </section>
+  <script is:inline type="application/json" id="plan-data" set:html={JSON.stringify(data).replace(/</g, '\\u003c')} />
+  <script>import '../../scripts/plan.js';</script>
+</Base>

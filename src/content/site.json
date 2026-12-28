@@ -1141,10 +1141,10 @@
    "img": "/uploads/photos/hourdi-stacks.webp"
   },
   "sv2": {
-   "title_ar": "النقل",
-   "title_en": "Transport",
-   "text_ar": "أسطول من الشاحنات المسطحة والمقطورات، متاح طوال أيام الأسبوع.",
-   "text_en": "A fleet of flatbeds and trailers, available every day of the week.",
+   "title_ar": "النقل الثقيل",
+   "title_en": "Heavy transport",
+   "text_ar": "أسطول من الشاحنات المسطحة والمقطورات لنقل البلك والإسمنت والحديد والأحمال الثقيلة، متاح طوال أيام الأسبوع.",
+   "text_en": "A fleet of flatbeds and trailers for block, cement, steel and heavy loads, available every day of the week.",
    "img": "/uploads/photos/truck-red.webp"
   },
   "sv3": {
@@ -1615,8 +1615,8 @@
   "c3": {
    "title_ar": "شهادة الزكاة والضريبة",
    "title_en": "Zakat and tax certificate",
-   "text_ar": "هيئة الزكاة والضريبة والجمارك.",
-   "text_en": "Zakat, Tax and Customs Authority.",
+   "text_ar": "هيئة الزكاة والضريبة.",
+   "text_en": "Zakat and Tax Authority.",
    "file": ""
   },
   "c4": {

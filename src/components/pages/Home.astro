@@ -6,10 +6,9 @@ const projects = c.list(S.projects, 'title').filter((p) => c.has(p.img1)); const
 const nl = (s) => s.split('\n');
 ---
 <Base c={c}>
-  <Fragment slot="head"><link rel="preload" as="image" href={`${c.root}uploads/brand/hero-${c.isAr ? 'ar' : 'en'}-m.webp`} media="(max-width:759px)" /><link rel="preload" as="image" href={`${c.root}uploads/brand/hero-${c.isAr ? 'ar' : 'en'}.webp`} media="(min-width:760px)" /></Fragment>
   <section class="hero" data-hero>
     <div class="stage">
-      <picture class="poster"><source media="(max-width:759px)" srcset={`${c.root}uploads/brand/hero-${c.isAr ? 'ar' : 'en'}-m.webp`} /><img src={`${c.root}uploads/brand/hero-${c.isAr ? 'ar' : 'en'}.webp`} alt="" /></picture>
+      <p class="poster" aria-hidden="true"><img alt="" data-d={`${c.root}uploads/brand/hero-${c.isAr ? 'ar' : 'en'}.webp`} data-m={`${c.root}uploads/brand/hero-${c.isAr ? 'ar' : 'en'}-m.webp`} /></p>
       <canvas aria-hidden="true"></canvas>
       <svg class="dims" aria-hidden="true"><path /></svg><span class="dim" dir="ltr">400</span><span class="dim" dir="ltr">200</span><span class="dim" dir="ltr">200</span>
       <div class="hero-copy"><h1>{nl(c.t(S.hero, 'title')).map((l) => <span>{l}</span>)}</h1><p>{c.t(S.hero, 'text')}</p>
@@ -31,6 +30,9 @@ const nl = (s) => s.split('\n');
     <div class="wk-l"><h2>{T.projH}</h2><ol>{projects.map((p, i) => <li><a href={c.href('projects#' + p.id)} class={i === 0 ? 'on' : ''}><b>{c.t(p, 'title')}</b><span>{[c.t(p, 'city'), c.t(p, 'text')].filter(Boolean).join('، ')}</span></a></li>)}</ol><a class="btn line" href={c.href('projects')}>{T.projAll}</a></div></div></section>
 
   <section class="calc-band"><div class="wrap"><div class="cb-h"><h2>{T.calcH}</h2><p>{T.calcT}</p></div><Calc c={c} /><p class="cb-f"><a class="lk" href={c.href('calculator')}>{T.calcMore}</a></p></div></section>
+
+  <section class="pband"><div class="wrap"><div><h2>{T.plan.bandH}</h2><p>{T.plan.bandT}</p><a class="btn brand" href={c.href('plan')}><Icon n="file" />{T.plan.cta}</a><a class="lk" href={c.href('plan#demo')}>{T.plan.demo}</a></div>
+    <svg viewBox="0 0 560 440" aria-hidden="true"><g class="a"><path d="M30 30H530V410H30Z" /><path d="M210 30V190M30 190H160M340 30V190H530M30 270H240V410M340 410V270H530" /></g><g class="b"><path d="M30 30H530V410H30Z" /><path d="M210 30V190M30 190H160M340 30V190H530M30 270H240V410M340 410V270H530" /></g></svg></div></section>
 
   <section class="serv wrap"><h2>{T.servH}</h2><ul>{services.map((s) => <li><h3>{c.t(s, 'title')}</h3><p>{c.t(s, 'text')}</p></li>)}</ul></section>
 
