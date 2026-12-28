@@ -79,11 +79,11 @@ new ResizeObserver(() => { if (pages.length) { fit(); draw(); } }).observe(view)
 
 // ---------- reading with AI
 const read = async () => {
-  if (busy || !pages.length) return; const say = $('[data-reading]'); let i = 0, good = false; status(''); view.classList.add('on'); say.hidden = false; say.textContent = L.reading[0]; const tm = setInterval(() => (say.textContent = L.reading[++i % L.reading.length]), 3200); busy = new AbortController(); const cut = setTimeout(() => busy?.abort(), 100000); $('[data-read]').textContent = L.again;
+  if (busy || !pages.length) return; const say = $('[data-reading]'); let i = 0, good = false; status(''); view.classList.add('on'); say.hidden = false; say.textContent = L.reading[0]; const tm = setInterval(() => (say.textContent = L.reading[++i % L.reading.length]), 3200); busy = new AbortController(); const cut = setTimeout(() => busy?.abort(), 150000); $('[data-read]').textContent = L.again;
   try {
-    const r = await fetch(D.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: D.lang, images: pages.map((p) => p.src.split(',')[1]) }), signal: busy.signal }), j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(r.status === 429 || r.status === 503 ? 'busy' : 'net'); if (!j.is_plan) { status(L.notPlan, [], true); return; }
+    const r = await fetch(D.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: D.lang, images: pages.map((p) => p.src.split(',')[1]) }), signal: busy.signal }), j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error === 'daily' ? 'daily' : r.status === 429 || r.status === 503 ? 'busy' : 'net'); if (!j.is_plan) { status(L.notPlan, [], true); return; }
     const F = { ext: j.external_wall_m, int: j.internal_wall_m, oe: j.external_openings_m2, oi: j.internal_openings_m2, roof: j.roof_m2, fence: j.fence_m, ht: j.storey_height_m }; Object.entries(F).forEach(([k, v]) => { if (v > 0) { form.elements[k].value = v; form.elements[k].dataset.m = ''; } }); form.elements.n.value = 1; if (F.roof > 0 || F.fence > 0) $('details').open = true; calc(); good = true; status(L.ok[j.confidence] || L.ok.low, [...(j.assumptions || [])], j.confidence === 'low'); $('.pl-r').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  } catch (e) { status(e.message === 'busy' ? L.errBusy : L.errNet, [], true); } finally { clearInterval(tm); clearTimeout(cut); busy = null; view.classList.remove('on'); say.hidden = true; set(good || pg().mpp ? 'pan' : 'scale', good || pg().mpp ? '' : L.hint.start); }
+  } catch (e) { status(e.message === 'daily' ? L.errDay : e.message === 'busy' ? L.errBusy : L.errNet, [], true); } finally { clearInterval(tm); clearTimeout(cut); busy = null; view.classList.remove('on'); say.hidden = true; set(good || pg().mpp ? 'pan' : 'scale', good || pg().mpp ? '' : L.hint.start); }
 };
 $('[data-read]')?.addEventListener('click', read);
 

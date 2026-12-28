@@ -2,12 +2,9 @@
 
 خدمة صغيرة على Cloudflare تستقبل صورة المخطط من صفحة «احسب من مخططك»، وتطلب من نموذج ذكاء اصطناعي قراءة أطوال الجدران والفتحات. حساب البلك والإسمنت يتم داخل الموقع بمعادلة ثابتة.
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/voltstore/tatco-site/tree/source/planner)
+الخدمة منشورة باسم `tatco-planner` في حساب Cloudflare الخاص بـ VOLT STORE، ورابطها محفوظ في `src/content/planner.json`.
 
-1. أنشئ مفتاحًا من https://aistudio.google.com/apikey
-2. اضغط زر النشر، وضع المفتاح في خانة `GEMINI_API_KEY`.
-3. انسخ رابط الخدمة (ينتهي بـ workers.dev) إلى `src/content/planner.json` في خانة `url`.
-
-- المفتاح يبقى سرًا في Cloudflare ولا يظهر في الموقع.
-- الخدمة تقبل الطلبات من المواقع المذكورة في `ALLOWED_ORIGINS` فقط، وبحد 6 قراءات في الدقيقة لكل زائر.
-- لاستخدام Claude بدل Gemini، احذف `GEMINI_API_KEY` وأضف `ANTHROPIC_API_KEY`.
+- تستخدم نموذج Cloudflare (`@cf/qwen/qwen3.8-27b`) عبر الربط `AI`، فلا تحتاج مفتاحًا. القراءة الواحدة تستهلك نحو 1,000 وحدة، والباقة المجانية 10,000 وحدة في اليوم.
+- عند الوصول إلى الحد اليومي تظهر للعميل رسالة، ويبقى القياس اليدوي متاحًا.
+- تقبل الطلبات من المواقع المذكورة في `ORIGINS` داخل الكود أو في المتغير `ALLOWED_ORIGINS`. أضف دومين العميل عند نقل الموقع.
+- لاستخدام Gemini أو Claude، انشر المجلد كاملًا بالأمر `npx wrangler deploy` ثم أضف السر `GEMINI_API_KEY` أو `ANTHROPIC_API_KEY`.

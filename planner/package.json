@@ -3,7 +3,11 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "scripts": { "deploy": "wrangler deploy", "dev": "wrangler dev" },
-  "devDependencies": { "wrangler": "^4.60.0" },
-  "cloudflare": { "bindings": { "GEMINI_API_KEY": { "description": "مفتاح Gemini من https://aistudio.google.com/apikey" } } }
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev"
+  },
+  "devDependencies": {
+    "wrangler": "^4.60.0"
+  }
 }
