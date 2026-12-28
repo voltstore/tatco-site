@@ -1,5 +1,6 @@
 // Plan page: open a drawing, read it with AI when the service is set, or trace the walls by hand, then work out materials.
 import { measure } from './walls.js';
+import { clean } from '../../planner/src/clean.js';
 const D = JSON.parse(document.getElementById('plan-data').textContent), L = D.L, root = document.querySelector('[data-plan]');
 const $ = (s, r = root) => r.querySelector(s), $$ = (s, r = root) => [...r.querySelectorAll(s)], nf = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
 const form = $('.pl-f'), view = $('[data-view]'), move = $('[data-move]'), img = $('[data-img]'), ink = $('[data-ink]'), hint = $('[data-hint]'), lenBox = $('[data-len]'), endB = $('[data-end]'), file = $('input[type=file]');
@@ -79,7 +80,7 @@ const draw = () => {
 };
 const set = (m, text) => { if (['ext', 'int', 'roof'].includes(m) && !pg().mpp) { m = 'scale'; text = L.hint.need + ' ' + L.hint.scale; } finish(); mode = m; cur = []; lenBox.hidden = true; $$('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === m)); hint.textContent = text || L.hint[m]; view.dataset.m = m; draw(); };
 const plen = (l) => l.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - l[i][0], p[1] - l[i][1]), 0), area = (l) => Math.abs(l.reduce((s, p, i) => { const q = l[(i + 1) % l.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
-const sum = () => { ['ext', 'int', 'roof'].forEach((k) => { let t = 0, any = false; pages.forEach((p) => p.lines.filter((l) => l.k === k).forEach((l) => { any = true; t += k === 'roof' ? area(l.p) * p.mpp ** 2 : plen(l.p) * p.mpp; })); if (any) form.elements[k].value = +t.toFixed(1); else if (form.elements[k].dataset.m) form.elements[k].value = ''; form.elements[k].dataset.m = any ? 1 : ''; }); if (form.elements.roof.value) $('details').open = true; calc(); };
+const sum = () => { ['ext', 'int', 'roof'].forEach((k) => { let t = 0, any = false; pages.forEach((p) => p.lines.filter((l) => l.k === k).forEach((l) => { any = true; t += k === 'roof' ? area(l.p) * p.mpp ** 2 : plen(l.p) * p.mpp; })); if (any) form.elements[k].value = +t.toFixed(1); else if (form.elements[k].dataset.m) form.elements[k].value = ''; form.elements[k].dataset.m = any ? 1 : ''; }); if (form.elements.roof.value) $('.pl-f details').open = true; calc(); };
 const finish = () => { if (cur.length > (mode === 'roof' ? 2 : 1) && ['ext', 'int', 'roof'].includes(mode)) { pg().lines.push({ k: mode, p: cur }); cur = []; sum(); draw(); return true; } cur = []; return false; };
 const tap = (cx, cy) => {
   let p = [(cx - z.x) / z.k, (cy - z.y) / z.k]; if (mode === 'pan' || p[0] < 0 || p[1] < 0 || p[0] > pg().w || p[1] > pg().h) return; const near = 13 / z.k;
@@ -101,20 +102,36 @@ const onDrawing = async (area) => {
   if (!(area > 0)) return null; const got = []; for (const p of pages) { try { const c = document.createElement('canvas'); c.width = p.w; c.height = p.h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(await load(p.src), 0, 0); const r = measure(x, p.w, p.h, area); c.width = 0; if (r) got.push(r); } catch (e) { console.warn(e); } }
   if (!got.length) return null; const top = Math.max(...got.map((r) => r.len)), full = got.filter((r) => r.len > top * 0.6); return { len: full.reduce((s, r) => s + r.len, 0) / full.length, cm: full.find((r) => r.len === top).cm };
 };
+const apply = async (j) => {
+  // the reader gives totals for the whole building; the form holds one storey and the number of storeys
+  const n = Math.max(1, j.storeys || 1), plan = j.storeys ? await onDrawing(j.roof_m2 / n) : null, room = j.internal_wall_m / n, drawn = plan && plan.len > room * 1.03 && plan.len < Math.max(room * 1.9, j.roof_m2 / n * 0.75); if (drawn) j.internal_wall_m = plan.len * n; if (plan && !j.internal_wall_cm && [10, 15, 20].includes(plan.cm)) j.internal_wall_cm = plan.cm;
+  const q = (v) => +(v / n).toFixed(2), F = { ext: q(j.external_wall_m), int: q(j.internal_wall_m), oe: q(j.external_openings_m2), oi: q(j.internal_openings_m2), roof: q(j.roof_m2), void: q(j.voids_m2), top: j.rooftop_wall_m, ph: j.parapet_m, fence: j.fence_m, ht: j.clear_height_m }, own = [];
+  Object.entries(F).forEach(([k, v]) => { if (v > 0) { form.elements[k].value = v; form.elements[k].dataset.m = ''; } }); form.elements.n.value = n; if (!j.storeys) form.elements.ph.value = 0; if (F.roof || F.fence || F.top) $('.pl-f details').open = true;
+  if (j.internal_wall_cm) { const s = form.elements.intB, o = [...s.options], hit = o.find((x) => x.value === `red-${j.internal_wall_cm}0`) || o.find((x) => x.value.endsWith(`|${j.internal_wall_cm}`)); if (hit) { s.value = hit.value; own.push(fill(L.nThick, { t: j.internal_wall_cm })); } } else own.push(L.nThin);
+  if (!j.parapet_m && val('ph')) own.push(fill(L.nPar, { h: val('ph') })); if (!j.rooftop_wall_m) own.push(L.nTop); if (drawn) own.push(L.nDrawn); else if (j.filled) own.push(L.nFill);
+  calc(); status(L.ok[j.confidence] || L.ok.low, [...own, ...(j.assumptions || [])], j.confidence === 'low'); $('.pl-r').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+};
 const read = async () => {
   if (busy || !pages.length) return; const say = $('[data-reading]'); let i = 0, good = false; status(''); view.classList.add('on'); say.hidden = false; say.textContent = L.reading[0]; const tm = setInterval(() => (say.textContent = L.reading[++i % L.reading.length]), 3200); busy = new AbortController(); const cut = setTimeout(() => busy?.abort(), 240000); $('[data-read]').textContent = L.again;
   try {
     const r = await fetch(D.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: D.lang, images: pages.map((p) => p.src.split(',')[1]), text: text.slice(0, 15000) }), signal: busy.signal }), j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error === 'daily' ? 'daily' : r.status === 429 || r.status === 503 ? 'busy' : 'net'); if (!j.is_plan) { status(L.notPlan, [], true); return; }
-    // the reader gives totals for the whole building; the form holds one storey and the number of storeys
-    const n = Math.max(1, j.storeys || 1), plan = j.storeys ? await onDrawing(j.roof_m2 / n) : null, room = j.internal_wall_m / n, drawn = plan && plan.len > room * 1.03 && plan.len < Math.max(room * 1.9, j.roof_m2 / n * 0.75); if (drawn) j.internal_wall_m = plan.len * n; if (plan && !j.internal_wall_cm && [10, 15, 20].includes(plan.cm)) j.internal_wall_cm = plan.cm;
-    const q = (v) => +(v / n).toFixed(2), F = { ext: q(j.external_wall_m), int: q(j.internal_wall_m), oe: q(j.external_openings_m2), oi: q(j.internal_openings_m2), roof: q(j.roof_m2), void: q(j.voids_m2), top: j.rooftop_wall_m, ph: j.parapet_m, fence: j.fence_m, ht: j.clear_height_m }, own = [];
-    Object.entries(F).forEach(([k, v]) => { if (v > 0) { form.elements[k].value = v; form.elements[k].dataset.m = ''; } }); form.elements.n.value = n; if (!j.storeys) form.elements.ph.value = 0; if (F.roof || F.fence || F.top) $('details').open = true;
-    if (j.internal_wall_cm) { const s = form.elements.intB, o = [...s.options], hit = o.find((x) => x.value === `red-${j.internal_wall_cm}0`) || o.find((x) => x.value.endsWith(`|${j.internal_wall_cm}`)); if (hit) { s.value = hit.value; own.push(fill(L.nThick, { t: j.internal_wall_cm })); } } else own.push(L.nThin);
-    if (!j.parapet_m && val('ph')) own.push(fill(L.nPar, { h: val('ph') })); if (!j.rooftop_wall_m) own.push(L.nTop); if (drawn) own.push(L.nDrawn); else if (j.filled) own.push(L.nFill);
-    calc(); good = true; status(L.ok[j.confidence] || L.ok.low, [...own, ...(j.assumptions || [])], j.confidence === 'low'); $('.pl-r').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  } catch (e) { status(e.message === 'daily' ? L.errDay : e.message === 'busy' ? L.errBusy : L.errNet, [], true); } finally { clearInterval(tm); clearTimeout(cut); busy = null; view.classList.remove('on'); say.hidden = true; set(good || pg().mpp ? 'pan' : 'scale', good || pg().mpp ? '' : L.hint.start); }
+    await apply(j); good = true;
+  } catch (e) { status(e.message === 'daily' ? L.errDay : e.message === 'busy' ? L.errBusy : L.errNet, [], true); $('[data-other]').open = true; } finally { clearInterval(tm); clearTimeout(cut); busy = null; view.classList.remove('on'); say.hidden = true; set(good || pg().mpp ? 'pan' : 'scale', good || pg().mpp ? '' : L.hint.start); }
 };
 $('[data-read]')?.addEventListener('click', read);
+
+// ---------- a reply from another AI app: the visitor copies our prompt, sends it with the plan there, and pastes the answer here
+const box = $('[data-paste]'), ask = $('[data-prompt]'), note = $('[data-pnote]'), tell = (t, bad) => { note.textContent = t; note.classList.toggle('bad', !!bad); };
+$('[data-copy]').addEventListener('click', async (e) => { const b = e.currentTarget; let ok = true; try { await navigator.clipboard.writeText(ask.value); } catch { ask.focus({ preventScroll: true }); ask.select(); ok = document.execCommand('copy'); } b.lastChild.textContent = ok ? L.ask.copied : L.ask.manual; setTimeout(() => (b.lastChild.textContent = L.ask.copy), 2600); });
+const reply = (t) => {
+  t = t.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g, '.').replace(/[“”„]/g, '"').replace(/\u00a0/g, ' '); const i = t.indexOf('{'), j = t.lastIndexOf('}'); if (i < 0 || j < i) return null;
+  t = t.slice(i, j + 1); for (const x of [t, t.replace(/\/\/[^\n"]*$/gm, '').replace(/،/g, ',').replace(/,\s*([}\]])/g, '$1')]) { try { return JSON.parse(x); } catch { /* try the tidied text */ } } return null;
+};
+const take = async () => {
+  if (!box.value.trim()) { tell(L.ask.empty, true); box.focus(); return; } const o = reply(box.value); if (!o || JSON.stringify(o) === JSON.stringify(reply(ask.value))) { tell(L.ask.bad, true); return; } // our own example is not an answer const j = clean({ is_plan: true, confidence: 'medium', ...o });
+  if (!j.is_plan || !j.storeys || !j.internal_wall_m) { tell(L.ask.few, true); return; } $('[data-other]').querySelectorAll('.bad').forEach((x) => x.classList.remove('bad')); await apply(j); tell(L.ask.done);
+};
+$('[data-take]').addEventListener('click', take); box.addEventListener('paste', () => setTimeout(() => reply(box.value) && take(), 60));
 
 // ---------- a sample plan, drawn from the same walls it measures
 const demo = async () => {
